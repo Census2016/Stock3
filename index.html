@@ -302,22 +302,22 @@
       <h1>12M Stock Valuator</h1>
       <div class="badges">
         <span class="badge" id="currencyBadge">USD</span>
-        <span class="badge" id="providerBadge">Alpha Vantage</span>
+        <span class="badge" id="providerBadge">Finnhub</span>
       </div>
     </header>
 
     <details class="api-panel">
       <summary>API Keys (Stored Locally in Browser)</summary>
       <p class="api-desc">
-        All four keys are pre-loaded. Canadian TSX/TSXV stocks use <strong>.TRT</strong> / <strong>.TRV</strong> on Alpha Vantage (and auto-translate .TO / .V if typed).
+        All four keys are pre-loaded. US stocks use Finnhub first so all 25 daily Alpha Vantage calls are reserved strictly for Canadian TSX/TSXV stocks (<strong>.TRT</strong> / <strong>.TRV</strong>, auto-translated from .TO / .V), backed up by TMX Money.
       </p>
       <div class="api-grid">
         <div class="field">
-          <label for="avKey">1. Alpha Vantage API Key (US + .TRT / .TRV)</label>
+          <label for="avKey">1. Alpha Vantage API Key (Reserved for Canadian .TRT / .TRV)</label>
           <input type="text" id="avKey" value="ETC5ILM82TVY22KU" />
         </div>
         <div class="field">
-          <label for="fhKey">2. Finnhub API Key (60 req/min)</label>
+          <label for="fhKey">2. Finnhub API Key (Primary US • 60 req/min)</label>
           <input type="text" id="fhKey" value="dc9odehr01qrej0rsf30dc9odehr01qrej0rsf3g" />
         </div>
         <div class="field">
@@ -517,6 +517,11 @@
       return ticker;
     }
 
+    function toTmxSymbol(ticker) {
+      const base = ticker.replace(/\.(TRT|TRV)$/, "").replace(/-/g, ".");
+      return ticker.endsWith(".TRV") ? base + ":TSXV" : base;
+    }
+
     function getSectorBaseline(sectorStr, industryStr) {
       const combined = (String(sectorStr || "") + " " + String(industryStr || "")).toLowerCase();
       for (let i = 0; i < SECTOR_BENCHMARKS.length; i++) {
@@ -535,12 +540,13 @@
       return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     }
 
-    async function fetchJson(url, timeoutMs) {
+    async function fetchJson(url, timeoutMs, options) {
       const ms = timeoutMs || 8000;
       const controller = new AbortController();
       const timer = setTimeout(function() { controller.abort(); }, ms);
       try {
-        const res = await fetch(url, { signal: controller.signal });
+        const fetchOpts = Object.assign({}, options || {}, { signal: controller.signal });
+        const res = await fetch(url, fetchOpts);
         if (!res.ok) throw new Error("HTTP " + res.status);
         return await res.json();
       } finally {
@@ -578,72 +584,32 @@
       };
     }
 
-    async function fetchYahooCanadian(ticker) {
-      const ySym = toYahooTicker(ticker);
-      const targetUrl = "https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(ySym) + "?interval=1d&range=5d";
-      const proxies = [
-        "https://api.allorigins.win/raw?url=" + encodeURIComponent(targetUrl),
-        "https://corsproxy.io/?" + encodeURIComponent(targetUrl)
-      ];
+    async function fetchTmxMoneyCanadian(ticker) {
+      const tmxSym = toTmxSymbol(ticker);
+      const gqlQuery = "query { getQuoteBySymbol(symbol: \"" + tmxSym + "\", locale: \"en\") { symbol name price peRatio eps sector industry } }";
+      const tmxUrl = "https://app-money.tmx.com/graphql?query=" + encodeURIComponent(gqlQuery);
+      const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(tmxUrl);
 
-      let lastErr = null;
-      for (let i = 0; i < proxies.length; i++) {
-        try {
-          const data = await fetchJson(proxies[i], 6500);
-          const meta = data && data.chart && data.chart.result && data.chart.result[0] && data.chart.result[0].meta;
-          if (meta && meta.regularMarketPrice > 0) {
-            const known = TSX_META[ticker] || {};
-            return {
-              provider: "Yahoo Finance",
-              currency: meta.currency || "CAD",
-              name: known.name || meta.longName || meta.shortName || ticker,
-              sector: known.sector || "",
-              industry: known.industry || "",
-              price: meta.regularMarketPrice,
-              fwdPe: null,
-              fwdEps: null,
-              consensus: null
-            };
-          }
-        } catch (err) {
-          lastErr = err;
-        }
+      const data = await fetchJson(proxyUrl, 8500);
+      const q = data && data.data && data.data.getQuoteBySymbol;
+      if (!q || !q.price || q.price <= 0) {
+        throw new Error("No TMX Money quote for " + tmxSym);
       }
-      throw lastErr || new Error("Yahoo fallback unavailable");
-    }
 
-    async function fetchAlphaVantageUS(ticker, key) {
-      const quoteUrl = "https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=" + encodeURIComponent(ticker) + "&apikey=" + encodeURIComponent(key);
-      const overviewUrl = "https://www.alphavantage.co/query?function=OVERVIEW&symbol=" + encodeURIComponent(ticker) + "&apikey=" + encodeURIComponent(key);
-
-      const results = await Promise.all([
-        fetchJson(quoteUrl, 8500),
-        fetchJson(overviewUrl, 8500).catch(function() { return {}; })
-      ]);
-      const quoteRes = results[0];
-      const overviewRes = results[1] || {};
-
-      if (quoteRes.Note || quoteRes.Information) {
-        throw new Error("Alpha Vantage rate limit reached");
-      }
-      const gq = quoteRes["Global Quote"] || {};
-      const price = parseFloat(gq["05. price"]);
-      if (!price || isNaN(price)) throw new Error("No quote data from Alpha Vantage");
-
-      const fwdPe = parseFloat(overviewRes.ForwardPE);
-      const eps = parseFloat(overviewRes.EPS);
-      const target = parseFloat(overviewRes.AnalystTargetPrice);
+      const known = TSX_META[ticker] || {};
+      const pe = parseFloat(q.peRatio);
+      const eps = parseFloat(q.eps);
 
       return {
-        provider: "Alpha Vantage",
-        currency: "USD",
-        name: overviewRes.Name || ticker,
-        sector: overviewRes.Sector || "",
-        industry: overviewRes.Industry || "",
-        price: price,
-        fwdPe: fwdPe > 0 ? fwdPe : null,
-        fwdEps: (price && fwdPe > 0) ? price / fwdPe : (eps > 0 ? eps : null),
-        consensus: target > 0 ? target : null
+        provider: "TMX Money",
+        currency: "CAD",
+        name: known.name || q.name || ticker,
+        sector: known.sector || q.sector || "",
+        industry: known.industry || q.industry || "",
+        price: parseFloat(q.price),
+        fwdPe: pe > 0 ? pe : null,
+        fwdEps: (q.price && pe > 0) ? parseFloat(q.price) / pe : (eps > 0 ? eps : null),
+        consensus: null
       };
     }
 
@@ -913,7 +879,7 @@
       const ticker = normalizeTicker(rawInput);
       el("tickerInput").value = ticker;
 
-      const cacheKey = "sv_cache_v12_" + ticker;
+      const cacheKey = "sv_cache_v13_" + ticker;
       if (!forceLive) {
         try {
           const cached = sessionStorage.getItem(cacheKey);
@@ -931,37 +897,34 @@
       let errors = [];
 
       if (isCanadianTicker(ticker)) {
+        // Canadian stocks: Alpha Vantage primary (all 25 daily calls reserved for Canada), TMX Money fallback
         try {
           data = await fetchAlphaVantageCanadian(ticker, keys.av);
         } catch (e1) {
           errors.push("AV: " + e1.message);
           try {
-            data = await fetchYahooCanadian(ticker);
+            data = await fetchTmxMoneyCanadian(ticker);
           } catch (e2) {
-            errors.push("Yahoo: " + e2.message);
+            errors.push("TMX: " + e2.message);
           }
         }
         if (data) {
           data = await enrichCanadianFundamentals(ticker, data, keys);
         }
       } else {
+        // US stocks: Finnhub primary (60 req/min) -> Twelve Data -> FMP (Alpha Vantage strictly excluded)
         try {
-          data = await fetchAlphaVantageUS(ticker, keys.av);
+          data = await fetchFinnhub(ticker, keys.fh);
         } catch (e1) {
-          errors.push("AV: " + e1.message);
+          errors.push("FH: " + e1.message);
           try {
-            data = await fetchFinnhub(ticker, keys.fh);
+            data = await fetchTwelveData(ticker, keys.td);
           } catch (e2) {
-            errors.push("FH: " + e2.message);
+            errors.push("TD: " + e2.message);
             try {
-              data = await fetchTwelveData(ticker, keys.td);
+              data = await fetchFmp(ticker, keys.fmp);
             } catch (e3) {
-              errors.push("TD: " + e3.message);
-              try {
-                data = await fetchFmp(ticker, keys.fmp);
-              } catch (e4) {
-                errors.push("FMP: " + e4.message);
-              }
+              errors.push("FMP: " + e3.message);
             }
           }
         }
