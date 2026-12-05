@@ -2,193 +2,206 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>12M Stock Valuator</title>
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.14);
+      --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --border: #334155;
-      --green: #34d399;
-      --red: #f87171;
-      --amber: #fbbf24;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 16px;
-      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
       color: var(--text);
+      padding: 1.5rem;
       display: flex;
       justify-content: center;
     }
     .container {
       width: 100%;
-      max-width: 480px;
+      max-width: 640px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 1.25rem;
     }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
-    h1 { font-size: 1.25rem; margin: 0; font-weight: 700; }
-    .icon-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    .search-row {
-      display: flex;
-      gap: 8px;
-    }
-    input[type="text"] {
-      flex: 1;
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 12px 14px;
-      border-radius: 12px;
-      font-size: 1rem;
-      outline: none;
-    }
-    input[type="text"]:focus { border-color: var(--accent); }
-    button.primary {
-      background: var(--accent);
-      color: #0f172a;
-      border: none;
-      padding: 0 18px;
-      border-radius: 12px;
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
       font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
+      color: var(--accent);
     }
-    button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
     .card {
-      background: var(--card);
+      background-color: var(--card);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+      user-select: none;
+    }
+    .api-grid {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 0.75rem;
+      margin-top: 1rem;
     }
-    .highlight-card {
-      background: linear-gradient(145deg, #1e293b, #0f2942);
+    label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    input:focus {
+      outline: none;
       border-color: var(--accent);
     }
-    .row {
+    button {
+      background-color: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+    button:hover { background-color: var(--accent-hover); }
+    button.secondary {
+      background-color: var(--border);
+      color: var(--text);
+    }
+    button.secondary:hover { background-color: #475569; }
+    .search-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .search-row input {
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .status-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.92rem;
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--muted);
     }
-    .muted { color: var(--muted); font-size: 0.82rem; }
-    .bold { font-weight: 600; }
-    .divider { height: 1px; background: var(--border); margin: 4px 0; }
+    .badge {
+      background-color: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.85rem;
+    }
+    .metric {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+    }
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+    .metric-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .editable-metric-input {
+      font-size: 1.1rem !important;
+      font-weight: 700;
+      padding: 0.35rem 0.5rem !important;
+      margin-top: 0.1rem;
+      border-color: var(--accent) !important;
+    }
+    .target-box {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(14, 165, 233, 0.04));
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+    }
+    .target-title {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
     .target-price {
-      font-size: 1.85rem;
+      font-size: 2.25rem;
       font-weight: 800;
-      letter-spacing: -0.5px;
+      color: var(--accent);
+      margin: 0.25rem 0;
     }
-    .pos { color: var(--green); }
-    .neg { color: var(--red); }
+    .upside {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .slider-group {
+      margin-top: 1.25rem;
+      text-align: left;
+    }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 0.5rem;
+    }
     input[type="range"] {
       width: 100%;
       accent-color: var(--accent);
-      margin: 6px 0;
-    }
-    .error {
-      background: rgba(248, 113, 113, 0.15);
-      border: 1px solid var(--red);
-      color: #fecaca;
-      padding: 12px;
-      border-radius: 12px;
-      font-size: 0.88rem;
-      line-height: 1.4;
-    }
-    .notice {
-      background: rgba(251, 191, 36, 0.14);
-      border: 1px solid var(--amber);
-      color: #fde68a;
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-size: 0.82rem;
-      line-height: 1.4;
-    }
-    .hidden { display: none; }
-    .cache-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-    .chip {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
       cursor: pointer;
     }
-    .chip:hover { border-color: var(--accent); color: var(--accent); }
-    .chip-clear {
-      background: transparent;
-      border: 1px dashed var(--border);
-      color: var(--muted);
-      padding: 4px 8px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      cursor: pointer;
-    }
-    .status-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: -2px;
-    }
-    .badge {
-      background: var(--accent-soft);
-      color: var(--accent);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 0.72rem;
-    }
-    .badge-backup {
-      background: rgba(251, 191, 36, 0.18);
-      color: var(--amber);
-    }
-    .refresh-link {
-      background: none;
-      border: none;
-      color: var(--accent);
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      padding: 0;
-    }
-    label.field-label {
+    .formula-note {
+      margin-top: 0.75rem;
       font-size: 0.8rem;
       color: var(--muted);
-      font-weight: 600;
-      margin-top: 4px;
+      text-align: center;
+    }
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+      display: none;
     }
   </style>
 </head>
@@ -196,486 +209,360 @@
   <div class="container">
     <header>
       <h1>12M Stock Valuator</h1>
-      <button class="icon-btn" id="toggleSettings">API Keys</button>
+      <span id="providerBadge" class="badge">Alpha Vantage</span>
     </header>
 
-    <div id="settingsPanel" class="card hidden">
-      <div class="bold">API Keys (Stored Locally in Browser)</div>
-      <div class="muted">Primary uses Alpha Vantage (25 req/day). If that limit hits, the app automatically fails over to your backup provider.</div>
-
-      <label class="field-label">1. Primary: Alpha Vantage API Key</label>
-      <input type="text" id="avKeyInput" placeholder="Alpha Vantage Key" />
-
-      <label class="field-label">2. Backup: Finnhub API Key (Free: 60 req/min)</label>
-      <input type="text" id="fhKeyInput" placeholder="Paste free finnhub.io key (optional)" />
-
-      <label class="field-label">3. Secondary Backup: Financial Modeling Prep (FMP) Key</label>
-      <input type="text" id="fmpKeyInput" placeholder="Paste free FMP key (optional)" />
-
-      <button class="primary" id="saveKeyBtn" style="padding: 10px;">Save Keys</button>
-    </div>
-
-    <div class="search-row">
-      <input type="text" id="tickerInput" value="FLUT" placeholder="Symbol (e.g. FLUT, AAPL)" autocapitalize="characters" />
-      <button class="primary" id="evalBtn">Evaluate</button>
-    </div>
-
-    <div id="cacheBar" class="cache-bar hidden"></div>
-
-    <div id="noticeBox" class="notice hidden"></div>
-    <div id="errorBox" class="error hidden"></div>
-
-    <div id="resultsArea" class="hidden" style="display: none; flex-direction: column; gap: 14px;">
-      <div class="status-row">
-        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-          <span id="sourceBadge" class="badge">Alpha Vantage</span>
-          <span id="cacheStatus"></span>
-        </div>
-        <button id="forceRefreshBtn" class="refresh-link">Refresh Live</button>
-      </div>
-
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+    <div class="card">
+      <details>
+        <summary>API Keys (Stored Locally in Browser)</summary>
+        <div class="api-grid">
+          <p style="font-size: 0.8rem; color: var(--muted); margin: 0;">
+            Primary uses Alpha Vantage (25 req/day). If that limit hits, the app automatically fails over to your backup provider.
+          </p>
           <div>
-            <div class="bold" style="font-size: 1.05rem;" id="companyTitle">-</div>
-            <div class="muted" id="companySector">Sector: -</div>
+            <label for="avKey">1. Primary: Alpha Vantage API Key</label>
+            <input type="text" id="avKey" />
+          </div>
+          <div>
+            <label for="fhKey">2. Backup: Finnhub API Key (Free: 60 req/min)</label>
+            <input type="text" id="fhKey" />
+          </div>
+          <div>
+            <label for="fmpKey">3. Secondary Backup: Financial Modeling Prep (FMP) Key</label>
+            <input type="text" id="fmpKey" />
+          </div>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <button id="saveKeysBtn" type="button">Save Keys</button>
+            <span id="saveStatus" style="font-size: 0.8rem; color: var(--success);"></span>
           </div>
         </div>
-        <div class="divider"></div>
-        <div class="row"><span class="muted">Current Price</span><span class="bold" id="priceVal">-</span></div>
-        <div class="row"><span class="muted">Current Forward P/E</span><span class="bold" id="fwdPeVal">-</span></div>
-        <div class="row"><span class="muted">Implied Forward EPS</span><span class="bold" id="fwdEpsVal">-</span></div>
-        <div class="row"><span class="muted">Peer Historical Forward P/E</span><span class="bold" id="peerRangeVal">-</span></div>
-        <div class="row"><span class="muted">Wall Street Consensus Target</span><span class="bold" id="wsTargetVal">-</span></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="search-row">
+        <input type="text" id="tickerInput" value="FLUT" placeholder="Ticker (e.g. AAPL)" />
+        <button id="evaluateBtn" type="button">Evaluate</button>
+        <button id="refreshBtn" class="secondary" type="button">Refresh Live</button>
+      </div>
+      <div id="errorMsg" class="error-msg"></div>
+      <div class="status-bar">
+        <span id="companyName">-</span>
+        <span id="sectorLabel">Sector: -</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-label">Current Price</div>
+          <div class="metric-value" id="currentPrice">-</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Current Forward P/E</div>
+          <div class="metric-value" id="forwardPe">-</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Implied Forward EPS (Editable)</div>
+          <input type="number" id="forwardEpsInput" class="editable-metric-input" step="0.01" placeholder="0.00" />
+        </div>
+        <div class="metric">
+          <div class="metric-label">Peer Historical Forward P/E</div>
+          <div class="metric-value" id="peerPe">-</div>
+        </div>
+        <div class="metric" style="grid-column: span 2;">
+          <div class="metric-label">Wall Street Consensus Target</div>
+          <div class="metric-value" id="consensusTarget">-</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="target-box">
+      <div class="target-title">Your 12-Month Price Target</div>
+      <div class="target-price" id="priceTarget">$0.00</div>
+      <div class="upside" id="upsideLabel">-</div>
+
+      <div class="slider-group">
+        <div class="slider-header">
+          <span>Selected Multiple: <strong id="selectedMultipleLabel">18.0x</strong></span>
+          <span>Peer mid: <span id="peerMidLabel">18.5x</span></span>
+        </div>
+        <input type="range" id="multipleSlider" min="5" max="60" step="0.5" value="18" />
       </div>
 
-      <div id="calcCard" class="card highlight-card">
-        <div class="bold">Your 12-Month Price Target</div>
-        <div class="target-price" id="targetVal">$0.00</div>
-        <div class="row">
-          <span class="muted">Selected Multiple: <strong style="color:var(--text)" id="multLabel">18.0x</strong></span>
-          <span class="muted" id="peerHint">Peer mid: 18.5x</span>
-        </div>
-        <input type="range" id="multSlider" min="6" max="40" step="0.5" value="18" />
-        <div class="muted" id="formulaText">Formula: Forward EPS × Target Multiple</div>
-      </div>
+      <div class="formula-note">Formula: Forward EPS &times; Target Multiple</div>
     </div>
   </div>
 
   <script>
-    const AV_KEY_STORAGE = "av_api_key";
-    const FH_KEY_STORAGE = "fh_api_key";
-    const FMP_KEY_STORAGE = "fmp_api_key";
-    const DEFAULT_AV_KEY = "ETC5ILM82TVY22KU";
-    const CACHE_PREFIX = "stock_val_cache_v2_";
-    const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+    const DEFAULT_KEYS = {
+      av: "ETC5ILM82TVY22KU",
+      fh: "dc9odehr01qrej0rsf30dc9odehr01qrej0rsf3g",
+      fmp: "K8Mt6D5GMju7ewmwKBMC9Wj7LjmtORxi"
+    };
 
-    const avKeyInput = document.getElementById("avKeyInput");
-    const fhKeyInput = document.getElementById("fhKeyInput");
-    const fmpKeyInput = document.getElementById("fmpKeyInput");
-    const settingsPanel = document.getElementById("settingsPanel");
-    const tickerInput = document.getElementById("tickerInput");
-    const evalBtn = document.getElementById("evalBtn");
-    const errorBox = document.getElementById("errorBox");
-    const noticeBox = document.getElementById("noticeBox");
-    const resultsArea = document.getElementById("resultsArea");
-    const multSlider = document.getElementById("multSlider");
-    const cacheBar = document.getElementById("cacheBar");
-    const cacheStatus = document.getElementById("cacheStatus");
-    const sourceBadge = document.getElementById("sourceBadge");
-    const forceRefreshBtn = document.getElementById("forceRefreshBtn");
+    const SECTOR_PE_BENCHMARKS = {
+      "TECHNOLOGY": 26.5,
+      "COMMUNICATION SERVICES": 19.5,
+      "CONSUMER CYCLICAL": 21.0,
+      "CONSUMER DISCRETIONARY": 21.0,
+      "CONSUMER DEFENSIVE": 20.5,
+      "CONSUMER STAPLES": 20.5,
+      "HEALTHCARE": 19.0,
+      "HEALTH CARE": 19.0,
+      "FINANCIAL SERVICES": 13.5,
+      "FINANCIALS": 13.5,
+      "INDUSTRIALS": 18.5,
+      "ENERGY": 11.5,
+      "UTILITIES": 16.5,
+      "REAL ESTATE": 17.5,
+      "BASIC MATERIALS": 15.0,
+      "MATERIALS": 15.0
+    };
 
-    let currentStock = null;
+    let state = {
+      ticker: "FLUT",
+      price: null,
+      forwardPe: null,
+      forwardEps: null,
+      peerPe: 18.5,
+      consensusTarget: null,
+      multiple: 18.0
+    };
 
-    // Load saved keys
-    avKeyInput.value = localStorage.getItem(AV_KEY_STORAGE) || DEFAULT_AV_KEY;
-    fhKeyInput.value = localStorage.getItem(FH_KEY_STORAGE) || "";
-    fmpKeyInput.value = localStorage.getItem(FMP_KEY_STORAGE) || "";
-
-    document.getElementById("toggleSettings").addEventListener("click", () => {
-      settingsPanel.classList.toggle("hidden");
-    });
-
-    document.getElementById("saveKeyBtn").addEventListener("click", () => {
-      const av = avKeyInput.value.trim();
-      const fh = fhKeyInput.value.trim();
-      const fmp = fmpKeyInput.value.trim();
-      if (av) localStorage.setItem(AV_KEY_STORAGE, av);
-      localStorage.setItem(FH_KEY_STORAGE, fh);
-      localStorage.setItem(FMP_KEY_STORAGE, fmp);
-      settingsPanel.classList.add("hidden");
-    });
-
-    function getSectorPeerRange(sector) {
-      const s = (sector || "").toUpperCase();
-      if (s.includes("TECH")) return [22, 32];
-      if (s.includes("CONSUMER CYCLICAL") || s.includes("CONSUMER DISCRETIONARY") || s.includes("GAMING")) return [15, 22];
-      if (s.includes("HEALTH")) return [16, 24];
-      if (s.includes("FINANC")) return [10, 15];
-      if (s.includes("ENERGY")) return [9, 14];
-      if (s.includes("INDUSTR")) return [16, 22];
-      if (s.includes("COMMUN")) return [14, 21];
-      return [14, 20];
-    }
-
-    function getCachedTicker(symbol) {
-      try {
-        const raw = localStorage.getItem(CACHE_PREFIX + symbol);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || !parsed.timestamp || !parsed.data) return null;
-        if (Date.now() - parsed.timestamp > CACHE_TTL_MS) {
-          localStorage.removeItem(CACHE_PREFIX + symbol);
-          return null;
-        }
-        return parsed;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function setCachedTicker(symbol, data) {
-      try {
-        localStorage.setItem(CACHE_PREFIX + symbol, JSON.stringify({
-          timestamp: Date.now(),
-          data
-        }));
-        renderCacheChips();
-      } catch (e) {
-        console.warn("Cache write skipped:", e);
-      }
-    }
-
-    function getAllCachedSymbols() {
-      const symbols = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith(CACHE_PREFIX)) {
-          const sym = k.replace(CACHE_PREFIX, "");
-          if (getCachedTicker(sym)) symbols.push(sym);
-        }
-      }
-      return symbols.sort();
-    }
-
-    function renderCacheChips() {
-      const symbols = getAllCachedSymbols();
-      cacheBar.innerHTML = "";
-      if (symbols.length === 0) {
-        cacheBar.classList.add("hidden");
-        return;
-      }
-      cacheBar.classList.remove("hidden");
-      const label = document.createElement("span");
-      label.className = "muted";
-      label.textContent = "Cached:";
-      cacheBar.appendChild(label);
-
-      symbols.forEach(sym => {
-        const btn = document.createElement("button");
-        btn.className = "chip";
-        btn.textContent = sym;
-        btn.addEventListener("click", () => {
-          tickerInput.value = sym;
-          evaluateStock(false);
-        });
-        cacheBar.appendChild(btn);
-      });
-
-      const clearBtn = document.createElement("button");
-      clearBtn.className = "chip-clear";
-      clearBtn.textContent = "Clear";
-      clearBtn.addEventListener("click", () => {
-        symbols.forEach(sym => localStorage.removeItem(CACHE_PREFIX + sym));
-        renderCacheChips();
-      });
-      cacheBar.appendChild(clearBtn);
-    }
-
-    function formatAge(timestamp) {
-      const mins = Math.floor((Date.now() - timestamp) / 60000);
-      if (mins < 1) return "just now";
-      if (mins < 60) return `${mins}m ago`;
-      const hrs = Math.floor(mins / 60);
-      return `${hrs}h ago`;
-    }
-
-    function updateCalculator() {
-      if (!currentStock || currentStock.impliedForwardEps <= 0) return;
-      const mult = parseFloat(multSlider.value);
-      const target = currentStock.impliedForwardEps * mult;
-      const upside = ((target - currentStock.currentPrice) / currentStock.currentPrice) * 100;
-      const sign = upside >= 0 ? "+" : "";
-      const cls = upside >= 0 ? "pos" : "neg";
-
-      document.getElementById("multLabel").textContent = `${mult.toFixed(1)}x`;
-      document.getElementById("targetVal").innerHTML = `$${target.toFixed(2)} <span class="${cls}" style="font-size:1.1rem;">(${sign}${upside.toFixed(1)}%)</span>`;
-      document.getElementById("formulaText").textContent =
-        `Formula: Forward EPS ($${currentStock.impliedForwardEps.toFixed(2)}) × ${mult.toFixed(1)}x`;
-    }
-
-    multSlider.addEventListener("input", updateCalculator);
-
-    function renderStock(data, fromCache, timestamp) {
-      currentStock = data;
-
-      sourceBadge.textContent = data.source || "Alpha Vantage";
-      if (data.isBackup) {
-        sourceBadge.classList.add("badge-backup");
-      } else {
-        sourceBadge.classList.remove("badge-backup");
-      }
-
-      cacheStatus.textContent = fromCache
-        ? `• Cached (${formatAge(timestamp)}) • 0 API calls`
-        : `• Live (${formatAge(timestamp)})`;
-
-      document.getElementById("companyTitle").textContent = `${data.name} (${data.symbol})`;
-      document.getElementById("companySector").textContent = `Sector: ${data.sector}`;
-      document.getElementById("priceVal").textContent = data.currentPrice > 0 ? `$${data.currentPrice.toFixed(2)}` : "N/A";
-      document.getElementById("fwdPeVal").textContent = data.forwardPE > 0 ? `${data.forwardPE.toFixed(2)}x` : "N/A";
-      document.getElementById("fwdEpsVal").textContent = data.impliedForwardEps > 0 ? `$${data.impliedForwardEps.toFixed(2)}` : "N/A";
-      document.getElementById("peerRangeVal").textContent = `${data.peerLow}x – ${data.peerHigh}x`;
-      document.getElementById("wsTargetVal").textContent = data.wallStreetTarget > 0 ? `$${data.wallStreetTarget.toFixed(2)}` : "N/A";
-
-      const calcCard = document.getElementById("calcCard");
-      if (data.impliedForwardEps > 0) {
-        calcCard.classList.remove("hidden");
-        const mid = (data.peerLow + data.peerHigh) / 2;
-        multSlider.value = mid;
-        document.getElementById("peerHint").textContent = `Peer mid: ${mid.toFixed(1)}x`;
-        updateCalculator();
-      } else {
-        calcCard.classList.add("hidden");
-        showError("Forward EPS unavailable for this symbol (company may have negative forward earnings or missing consensus estimates on this provider).");
-      }
-
-      resultsArea.style.display = "flex";
-      resultsArea.classList.remove("hidden");
-    }
-
-    // --- PROVIDER 1: ALPHA VANTAGE ---
-    async function fetchFromAlphaVantage(symbol, apiKey) {
-      const [overviewRes, quoteRes] = await Promise.all([
-        fetch(`https://www.alphavantage.co/query?function=OVERVIEW&symbol=${symbol}&apikey=${apiKey}`),
-        fetch(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${symbol}&apikey=${apiKey}`)
-      ]);
-
-      const overview = await overviewRes.json();
-      const quoteRaw = await quoteRes.json();
-
-      if (overview.Note || overview.Information || quoteRaw.Note || quoteRaw.Information) {
-        const err = new Error("Alpha Vantage daily rate limit reached (25 calls/day).");
-        err.isRateLimit = true;
-        throw err;
-      }
-      if (!overview.Symbol) {
-        throw new Error(`Ticker "${symbol}" not found on Alpha Vantage.`);
-      }
-
-      const quote = quoteRaw["Global Quote"] || {};
-      const currentPrice = parseFloat(quote["05. price"]) || 0;
-      const forwardPE = parseFloat(overview.ForwardPE) || 0;
-      const wallStreetTarget = parseFloat(overview.AnalystTargetPrice) || 0;
-      const sector = overview.Sector || "Unknown";
-      const name = overview.Name || symbol;
-      const impliedForwardEps = (currentPrice > 0 && forwardPE > 0) ? (currentPrice / forwardPE) : 0;
-      const [peerLow, peerHigh] = getSectorPeerRange(sector);
-
+    function getKeys() {
       return {
-        symbol, name, sector, currentPrice, forwardPE,
-        impliedForwardEps, wallStreetTarget, peerLow, peerHigh,
-        source: "Alpha Vantage", isBackup: false
+        av: localStorage.getItem("sv_av_key") || DEFAULT_KEYS.av,
+        fh: localStorage.getItem("sv_fh_key") || DEFAULT_KEYS.fh,
+        fmp: localStorage.getItem("sv_fmp_key") || DEFAULT_KEYS.fmp
       };
     }
 
-    // --- PROVIDER 2 (BACKUP): FINNHUB ---
-    async function fetchFromFinnhub(symbol, apiKey) {
-      const [quoteRes, metricRes, profileRes, targetRes] = await Promise.all([
-        fetch(`https://finnhub.io/api/v1/quote?symbol=${symbol}&token=${apiKey}`),
-        fetch(`https://finnhub.io/api/v1/stock/metric?symbol=${symbol}&metric=all&token=${apiKey}`),
-        fetch(`https://finnhub.io/api/v1/stock/profile2?symbol=${symbol}&token=${apiKey}`),
-        fetch(`https://finnhub.io/api/v1/stock/price-target?symbol=${symbol}&token=${apiKey}`)
+    function initKeys() {
+      const keys = getKeys();
+      if (!localStorage.getItem("sv_av_key")) localStorage.setItem("sv_av_key", DEFAULT_KEYS.av);
+      if (!localStorage.getItem("sv_fh_key")) localStorage.setItem("sv_fh_key", DEFAULT_KEYS.fh);
+      if (!localStorage.getItem("sv_fmp_key")) localStorage.setItem("sv_fmp_key", DEFAULT_KEYS.fmp);
+
+      document.getElementById("avKey").value = keys.av;
+      document.getElementById("fhKey").value = keys.fh;
+      document.getElementById("fmpKey").value = keys.fmp;
+    }
+
+    document.getElementById("saveKeysBtn").addEventListener("click", () => {
+      localStorage.setItem("sv_av_key", document.getElementById("avKey").value.trim() || DEFAULT_KEYS.av);
+      localStorage.setItem("sv_fh_key", document.getElementById("fhKey").value.trim() || DEFAULT_KEYS.fh);
+      localStorage.setItem("sv_fmp_key", document.getElementById("fmpKey").value.trim() || DEFAULT_KEYS.fmp);
+      const status = document.getElementById("saveStatus");
+      status.textContent = "Saved!";
+      setTimeout(() => { status.textContent = ""; }, 2000);
+    });
+
+    function showError(msg) {
+      const el = document.getElementById("errorMsg");
+      if (!msg) {
+        el.style.display = "none";
+        el.textContent = "";
+      } else {
+        el.style.display = "block";
+        el.textContent = msg;
+      }
+    }
+
+    function recalculateTarget() {
+      const epsVal = parseFloat(document.getElementById("forwardEpsInput").value);
+      state.forwardEps = isNaN(epsVal) ? null : epsVal;
+      state.multiple = parseFloat(document.getElementById("multipleSlider").value) || 18.0;
+
+      document.getElementById("selectedMultipleLabel").textContent = `${state.multiple.toFixed(1)}x`;
+
+      const targetEl = document.getElementById("priceTarget");
+      const upsideEl = document.getElementById("upsideLabel");
+
+      if (state.forwardEps !== null && !isNaN(state.forwardEps)) {
+        const target = state.forwardEps * state.multiple;
+        targetEl.textContent = `$${target.toFixed(2)}`;
+
+        if (state.price && state.price > 0) {
+          const pct = ((target - state.price) / state.price) * 100;
+          const sign = pct >= 0 ? "+" : "";
+          upsideEl.textContent = `${sign}${pct.toFixed(1)}% vs Current Price`;
+          upsideEl.style.color = pct >= 0 ? "var(--success)" : "var(--danger)";
+        } else {
+          upsideEl.textContent = "-";
+          upsideEl.style.color = "var(--muted)";
+        }
+      } else {
+        targetEl.textContent = "$0.00";
+        upsideEl.textContent = "-";
+        upsideEl.style.color = "var(--muted)";
+      }
+    }
+
+    document.getElementById("forwardEpsInput").addEventListener("input", recalculateTarget);
+    document.getElementById("multipleSlider").addEventListener("input", recalculateTarget);
+
+    async function fetchAlphaVantage(ticker, key) {
+      const [overviewRes, quoteRes] = await Promise.all([
+        fetch(`https://www.alphavantage.co/query?function=OVERVIEW&symbol=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(key)}`),
+        fetch(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(key)}`)
+      ]);
+      const overview = await overviewRes.json();
+      const quoteData = await quoteRes.json();
+
+      if (overview.Note || overview.Information || quoteData.Note || quoteData.Information) {
+        throw new Error("Alpha Vantage rate limit reached");
+      }
+      if (!overview.Symbol && (!quoteData["Global Quote"] || !quoteData["Global Quote"]["05. price"])) {
+        throw new Error("Ticker not found on Alpha Vantage");
+      }
+
+      const price = parseFloat(quoteData["Global Quote"]?.["05. price"]) || null;
+      const forwardPe = parseFloat(overview.ForwardPE) || null;
+      const forwardEps = parseFloat(overview.ForwardEPS) || (price && forwardPe ? price / forwardPe : null);
+      const consensusTarget = parseFloat(overview.AnalystTargetPrice) || null;
+      const sector = overview.Sector || "N/A";
+      const name = overview.Name || ticker;
+
+      return { provider: "Alpha Vantage", name, sector, price, forwardPe, forwardEps, consensusTarget };
+    }
+
+    async function fetchFinnhub(ticker, key) {
+      const [quoteRes, metricRes, profileRes] = await Promise.all([
+        fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(ticker)}&token=${encodeURIComponent(key)}`),
+        fetch(`https://finnhub.io/api/v1/stock/metric?symbol=${encodeURIComponent(ticker)}&metric=all&token=${encodeURIComponent(key)}`),
+        fetch(`https://finnhub.io/api/v1/stock/profile2?symbol=${encodeURIComponent(ticker)}&token=${encodeURIComponent(key)}`)
       ]);
 
       if (quoteRes.status === 429 || metricRes.status === 429) {
-        const err = new Error("Finnhub rate limit reached.");
-        err.isRateLimit = true;
-        throw err;
+        throw new Error("Finnhub rate limit reached");
       }
 
       const quote = await quoteRes.json();
-      const metricData = await metricRes.json();
+      const metrics = await metricRes.json();
       const profile = await profileRes.json();
-      const targetData = await targetRes.json();
 
-      const currentPrice = parseFloat(quote.c) || 0;
-      if (currentPrice <= 0 && !profile.name) {
-        throw new Error(`Ticker "${symbol}" not found on Finnhub.`);
+      const price = parseFloat(quote.c) || null;
+      if (!price && !profile.name) {
+        throw new Error("Ticker not found on Finnhub");
       }
 
-      const m = metricData.metric || {};
-      const forwardPE = parseFloat(m.forwardPE || m.forwardPeRatio || m.peExclExtraTTM) || 0;
-      const wallStreetTarget = parseFloat(targetData.targetMean) || 0;
-      const sector = profile.finnhubIndustry || "Unknown";
-      const name = profile.name || symbol;
-      const impliedForwardEps = (currentPrice > 0 && forwardPE > 0) ? (currentPrice / forwardPE) : 0;
-      const [peerLow, peerHigh] = getSectorPeerRange(sector);
+      const m = metrics.metric || {};
+      const forwardPe = parseFloat(m.forwardPE) || parseFloat(m.peNormalizedAnnual) || null;
+      const forwardEps = parseFloat(m.epsEstimateNextYear) || (price && forwardPe ? price / forwardPe : null);
+      const consensusTarget = parseFloat(m.targetMeanPrice) || null;
+      const sector = profile.finnhubIndustry || "N/A";
+      const name = profile.name || ticker;
 
-      return {
-        symbol, name, sector, currentPrice, forwardPE,
-        impliedForwardEps, wallStreetTarget, peerLow, peerHigh,
-        source: "Finnhub (Backup)", isBackup: true
-      };
+      return { provider: "Finnhub", name, sector, price, forwardPe, forwardEps, consensusTarget };
     }
 
-    // --- PROVIDER 3 (SECONDARY BACKUP): FINANCIAL MODELING PREP (FMP) ---
-    async function fetchFromFMP(symbol, apiKey) {
-      const [profileRes, ratiosRes, targetRes] = await Promise.all([
-        fetch(`https://financialmodelingprep.com/stable/profile?symbol=${symbol}&apikey=${apiKey}`),
-        fetch(`https://financialmodelingprep.com/stable/ratios-ttm?symbol=${symbol}&apikey=${apiKey}`),
-        fetch(`https://financialmodelingprep.com/stable/price-target-consensus?symbol=${symbol}&apikey=${apiKey}`)
+    async function fetchFMP(ticker, key) {
+      const [quoteRes, profileRes] = await Promise.all([
+        fetch(`https://financialmodelingprep.com/api/v3/quote/${encodeURIComponent(ticker)}?apikey=${encodeURIComponent(key)}`),
+        fetch(`https://financialmodelingprep.com/api/v3/profile/${encodeURIComponent(ticker)}?apikey=${encodeURIComponent(key)}`)
       ]);
 
-      if (profileRes.status === 429 || ratiosRes.status === 429) {
-        throw new Error("FMP rate limit reached.");
-      }
-
+      const quoteArr = await quoteRes.json();
       const profileArr = await profileRes.json();
-      const ratiosArr = await ratiosRes.json();
-      const targetArr = await targetRes.json();
 
-      if (profileArr && profileArr["Error Message"]) {
-        throw new Error(profileArr["Error Message"]);
+      if (quoteArr["Error Message"] || !Array.isArray(quoteArr) || quoteArr.length === 0) {
+        throw new Error("FMP fetch failed or ticker not found");
       }
 
-      const profile = Array.isArray(profileArr) ? profileArr[0] : profileArr;
-      const ratios = Array.isArray(ratiosArr) ? ratiosArr[0] : ratiosArr;
-      const target = Array.isArray(targetArr) ? targetArr[0] : targetArr;
+      const q = quoteArr[0];
+      const p = Array.isArray(profileArr) && profileArr[0] ? profileArr[0] : {};
 
-      if (!profile || !profile.symbol) {
-        throw new Error(`Ticker "${symbol}" not found on FMP.`);
-      }
+      const price = parseFloat(q.price) || null;
+      const pe = parseFloat(q.pe) || null;
+      const eps = parseFloat(q.eps) || (price && pe ? price / pe : null);
+      const sector = p.sector || "N/A";
+      const name = q.name || p.companyName || ticker;
 
-      const currentPrice = parseFloat(profile.price) || 0;
-      const forwardPE = parseFloat((ratios && (ratios.forwardPE || ratios.priceToEarningsRatioTTM)) || 0) || 0;
-      const wallStreetTarget = parseFloat((target && target.targetConsensus) || 0) || 0;
-      const sector = profile.sector || "Unknown";
-      const name = profile.companyName || symbol;
-      const impliedForwardEps = (currentPrice > 0 && forwardPE > 0) ? (currentPrice / forwardPE) : 0;
-      const [peerLow, peerHigh] = getSectorPeerRange(sector);
-
-      return {
-        symbol, name, sector, currentPrice, forwardPE,
-        impliedForwardEps, wallStreetTarget, peerLow, peerHigh,
-        source: "FMP (Backup)", isBackup: true
-      };
+      return { provider: "FMP", name, sector, price, forwardPe: pe, forwardEps: eps, consensusTarget: null };
     }
 
-    async function evaluateStock(forceLive = false) {
-      const symbol = tickerInput.value.trim().toUpperCase();
-      if (!symbol) return;
+    async function evaluateTicker(forceRefresh = false) {
+      const ticker = document.getElementById("tickerInput").value.trim().toUpperCase();
+      if (!ticker) return;
+      state.ticker = ticker;
+      showError("");
 
-      errorBox.classList.add("hidden");
-      noticeBox.classList.add("hidden");
-
-      // 1. Check 24-hour localStorage cache first
-      if (!forceLive) {
-        const cached = getCachedTicker(symbol);
+      const cacheKey = `sv_cache_${ticker}`;
+      if (!forceRefresh) {
+        const cached = localStorage.getItem(cacheKey);
         if (cached) {
-          renderStock(cached.data, true, cached.timestamp);
-          return;
+          try {
+            const parsed = JSON.parse(cached);
+            if (Date.now() - parsed.timestamp < 1000 * 60 * 60 * 6) {
+              applyData(parsed.data);
+              return;
+            }
+          } catch (e) {}
         }
       }
 
-      const avKey = (localStorage.getItem(AV_KEY_STORAGE) || DEFAULT_AV_KEY).trim();
-      const fhKey = (localStorage.getItem(FH_KEY_STORAGE) || "").trim();
-      const fmpKey = (localStorage.getItem(FMP_KEY_STORAGE) || "").trim();
-
-      evalBtn.disabled = true;
-      evalBtn.textContent = "Loading...";
-      forceRefreshBtn.disabled = true;
+      const keys = getKeys();
+      let data = null;
 
       try {
-        let data = null;
-        let primaryRateLimited = false;
-
-        // Step 1: Try Alpha Vantage (Primary)
-        if (avKey) {
+        data = await fetchAlphaVantage(ticker, keys.av);
+      } catch (e1) {
+        try {
+          data = await fetchFinnhub(ticker, keys.fh);
+        } catch (e2) {
           try {
-            data = await fetchFromAlphaVantage(symbol, avKey);
-          } catch (avErr) {
-            if (avErr.isRateLimit) {
-              primaryRateLimited = true;
-            } else {
-              throw avErr;
-            }
+            data = await fetchFMP(ticker, keys.fmp);
+          } catch (e3) {
+            showError("All providers failed or rate-limited. You can still enter Implied Forward EPS manually below.");
+            return;
           }
         }
-
-        // Step 2: Failover to Finnhub if AV hit 25-call limit
-        if (!data && primaryRateLimited) {
-          if (fhKey) {
-            try {
-              data = await fetchFromFinnhub(symbol, fhKey);
-              showNotice("Alpha Vantage 25-call/day limit reached — automatically switched to Finnhub backup API.");
-            } catch (fhErr) {
-              if (!fmpKey) throw fhErr;
-            }
-          }
-        }
-
-        // Step 3: Failover to FMP if still no data
-        if (!data && primaryRateLimited) {
-          if (fmpKey) {
-            data = await fetchFromFMP(symbol, fmpKey);
-            showNotice("Alpha Vantage 25-call/day limit reached — automatically switched to Financial Modeling Prep backup API.");
-          }
-        }
-
-        // Step 4: If AV rate-limited and NO backup keys were configured
-        if (!data && primaryRateLimited) {
-          settingsPanel.classList.remove("hidden");
-          throw new Error("Alpha Vantage 25-call/day limit reached! Tap 'API Keys' above to add a free Finnhub or FMP backup key for automatic failover.");
-        }
-
-        if (!data) {
-          throw new Error("Unable to fetch stock data. Check your API keys.");
-        }
-
-        setCachedTicker(symbol, data);
-        renderStock(data, false, Date.now());
-      } catch (err) {
-        showError(err.message || "Network error fetching stock data.");
-      } finally {
-        evalBtn.disabled = false;
-        evalBtn.textContent = "Evaluate";
-        forceRefreshBtn.disabled = false;
       }
+
+      localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data }));
+      applyData(data);
     }
 
-    function showError(msg) {
-      errorBox.textContent = msg;
-      errorBox.classList.remove("hidden");
+    function applyData(data) {
+      document.getElementById("providerBadge").textContent = data.provider;
+      document.getElementById("companyName").textContent = data.name || state.ticker;
+      document.getElementById("sectorLabel").textContent = `Sector: ${data.sector || "-"}`;
+
+      state.price = data.price;
+      state.forwardPe = data.forwardPe;
+      state.forwardEps = data.forwardEps;
+      state.consensusTarget = data.consensusTarget;
+
+      const sectorUpper = (data.sector || "").toUpperCase();
+      const peerMid = SECTOR_PE_BENCHMARKS[sectorUpper] || 18.5;
+      state.peerPe = peerMid;
+
+      document.getElementById("currentPrice").textContent = data.price ? `$${data.price.toFixed(2)}` : "-";
+      document.getElementById("forwardPe").textContent = data.forwardPe ? `${data.forwardPe.toFixed(1)}x` : "-";
+      document.getElementById("forwardEpsInput").value = data.forwardEps ? data.forwardEps.toFixed(2) : "";
+      document.getElementById("peerPe").textContent = `${peerMid.toFixed(1)}x`;
+      document.getElementById("peerMidLabel").textContent = `${peerMid.toFixed(1)}x`;
+      document.getElementById("consensusTarget").textContent = data.consensusTarget ? `$${data.consensusTarget.toFixed(2)}` : "-";
+
+      document.getElementById("multipleSlider").value = peerMid;
+      recalculateTarget();
     }
 
-    function showNotice(msg) {
-      noticeBox.textContent = msg;
-      noticeBox.classList.remove("hidden");
-    }
-
-    evalBtn.addEventListener("click", () => evaluateStock(false));
-    forceRefreshBtn.addEventListener("click", () => evaluateStock(true));
-    tickerInput.addEventListener("keypress", (e) => {
-      if (e.key === "Enter") evaluateStock(false);
+    document.getElementById("evaluateBtn").addEventListener("click", () => evaluateTicker(false));
+    document.getElementById("refreshBtn").addEventListener("click", () => evaluateTicker(true));
+    document.getElementById("tickerInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") evaluateTicker(false);
     });
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
     }
 
-    renderCacheChips();
-    evaluateStock(false);
+    initKeys();
+    evaluateTicker(false);
   </script>
 </body>
 </html>
