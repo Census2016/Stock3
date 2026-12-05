@@ -96,6 +96,56 @@ async function fetchHistoricalFwdPeMedian(symbol, currentFwdPe) {
   return currentFwdPe || null;
 }
 
+function extractRawMetric(html, key) {
+  const regex = new RegExp(`"${key}"\s*:\s*\{\s*"raw"\s*:\s*([0-9.-]+)`);
+  const match = html.match(regex);
+  if (match && match[1]) {
+    const val = parseFloat(match[1]);
+    return !isNaN(val) && val > 0 ? val : null;
+  }
+  return null;
+}
+
+async function scrapeQuotePageFallback(symbol, baseData) {
+  try {
+    const pageUrl = `https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}/`;
+    const res = await fetch(pageUrl, {
+      headers: {
+        "User-Agent": BROWSER_HEADERS["User-Agent"],
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9"
+      }
+    });
+    if (!res.ok) return baseData;
+    const html = await res.text();
+
+    const fwdPe = extractRawMetric(html, "forwardPE");
+    const trailingPe = extractRawMetric(html, "trailingPE");
+    const fwdEps = extractRawMetric(html, "forwardEps");
+    const targetMean = extractRawMetric(html, "targetMeanPrice");
+    const targetMedian = extractRawMetric(html, "targetMedianPrice");
+
+    const sectorMatch = html.match(/"sector"\s*:\s*"([^"]+)"/);
+    const industryMatch = html.match(/"industry"\s*:\s*"([^"]+)"/);
+
+    if (!baseData.sector && sectorMatch) baseData.sector = sectorMatch[1];
+    if (!baseData.industry && industryMatch) baseData.industry = industryMatch[1];
+    if (!baseData.forwardPE && fwdPe) baseData.forwardPE = fwdPe;
+    if (!baseData.trailingPE && trailingPe) baseData.trailingPE = trailingPe;
+    if (!baseData.forwardEps) {
+      baseData.forwardEps = fwdEps || (fwdPe && baseData.price > 0 ? baseData.price / fwdPe : null);
+    }
+    if (!baseData.targetMean && targetMean) baseData.targetMean = targetMean;
+    if (!baseData.targetMedian && targetMedian) baseData.targetMedian = targetMedian;
+
+    if (!baseData.historicFwdPeMedian && (baseData.forwardPE || baseData.trailingPE)) {
+      const activePe = baseData.forwardPE || baseData.trailingPE;
+      baseData.historicFwdPeMedian = await fetchHistoricalFwdPeMedian(symbol, activePe);
+    }
+  } catch (e) {}
+  return baseData;
+}
+
 async function fetchQuoteSummary(symbol, retry = true) {
   const auth = await getYahooAuth(!retry);
   const modules = "price,summaryDetail,defaultKeyStatistics,financialData,assetProfile";
@@ -178,7 +228,7 @@ async function fetchChartFallback(symbol) {
       const meta = data?.chart?.result?.[0]?.meta;
 
       if (meta && meta.regularMarketPrice > 0) {
-        return {
+        const base = {
           symbol: meta.symbol || symbol,
           name: meta.longName || meta.shortName || symbol,
           currency: meta.currency || "CAD",
@@ -194,6 +244,7 @@ async function fetchChartFallback(symbol) {
           targetMean: null,
           targetMedian: null
         };
+        return await scrapeQuotePageFallback(symbol, base);
       }
     } catch (err) {}
   }
@@ -225,7 +276,10 @@ export default {
     }
 
     try {
-      const summaryData = await fetchQuoteSummary(symbol);
+      let summaryData = await fetchQuoteSummary(symbol);
+      if (!summaryData.targetMean && !summaryData.targetMedian) {
+        summaryData = await scrapeQuotePageFallback(symbol, summaryData);
+      }
       return new Response(JSON.stringify(summaryData), {
         status: 200,
         headers: corsHeaders

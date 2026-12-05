@@ -101,6 +101,14 @@ async function fetchJson(url, timeoutMs, options) {
   }
 }
 
+async function getUsdToCadRate() {
+  try {
+    const res = await fetchJson("https://open.er-api.com/v6/latest/USD", 4500);
+    if (res && res.rates && res.rates.CAD > 0) return res.rates.CAD;
+  } catch (e) {}
+  return 1.39;
+}
+
 async function fetchAlphaVantageCanadian(ticker, key) {
   const url = "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=" + encodeURIComponent(ticker) + "&outputsize=compact&apikey=" + encodeURIComponent(key);
   const res = await fetchJson(url, 9000);
@@ -254,8 +262,36 @@ async function fetchFmp(ticker, key) {
   };
 }
 
+async function enrichUSFundamentals(ticker, data, keys) {
+  if ((!data.consensus || !data.historicFwdPe || !data.fwdEps) && keys.cfWorker) {
+    try {
+      const cfData = await fetchCloudflareYahoo(ticker, keys.cfWorker);
+      if (!data.consensus && cfData.consensus) data.consensus = cfData.consensus;
+      if (!data.historicFwdPe && cfData.historicFwdPe) data.historicFwdPe = cfData.historicFwdPe;
+      if (!data.fwdPe && cfData.fwdPe) {
+        data.fwdPe = cfData.fwdPe;
+        data.fwdEps = data.price / cfData.fwdPe;
+      }
+      if (!data.fwdEps && cfData.fwdEps) data.fwdEps = cfData.fwdEps;
+      if (!data.sector && cfData.sector) data.sector = cfData.sector;
+      if (!data.industry && cfData.industry) data.industry = cfData.industry;
+    } catch (e) {}
+  }
+
+  if (!data.consensus && keys.fmp) {
+    try {
+      const fmpTarget = await fetchJson("https://financialmodelingprep.com/api/v4/price-target-consensus?symbol=" + encodeURIComponent(ticker) + "&apikey=" + encodeURIComponent(keys.fmp), 5500);
+      const tObj = Array.isArray(fmpTarget) ? fmpTarget[0] : fmpTarget;
+      const val = parseFloat(tObj && (tObj.targetConsensus || tObj.targetMedian));
+      if (val > 0) data.consensus = val;
+    } catch (e) {}
+  }
+
+  return data;
+}
+
 async function enrichCanadianFundamentals(ticker, data, keys) {
-  if ((!data.fwdPe || !data.historicFwdPe || !data.sector) && keys.cfWorker) {
+  if ((!data.fwdPe || !data.historicFwdPe || !data.sector || !data.consensus) && keys.cfWorker) {
     try {
       const cfData = await fetchCloudflareYahoo(ticker, keys.cfWorker);
       if (!data.sector && cfData.sector) data.sector = cfData.sector;
@@ -271,7 +307,7 @@ async function enrichCanadianFundamentals(ticker, data, keys) {
   }
 
   const meta = TSX_META[ticker];
-  if (meta && meta.usPeer && (!data.fwdPe || !data.historicFwdPe)) {
+  if (meta && meta.usPeer && (!data.fwdPe || !data.historicFwdPe || !data.consensus)) {
     try {
       const fhData = await fetchFinnhub(meta.usPeer, keys.fh);
       if (!data.fwdPe && fhData.fwdPe && data.price > 0) {
@@ -281,7 +317,21 @@ async function enrichCanadianFundamentals(ticker, data, keys) {
       if (!data.historicFwdPe && fhData.historicFwdPe) {
         data.historicFwdPe = fhData.historicFwdPe;
       }
+      if (!data.consensus && fhData.consensus) {
+        const fx = await getUsdToCadRate();
+        data.consensus = fhData.consensus * fx;
+      }
     } catch (e) {}
+
+    if (!data.consensus && keys.cfWorker) {
+      try {
+        const usCf = await fetchCloudflareYahoo(meta.usPeer, keys.cfWorker);
+        if (usCf.consensus) {
+          const fx = await getUsdToCadRate();
+          data.consensus = usCf.consensus * fx;
+        }
+      } catch (e) {}
+    }
   }
   return data;
 }
@@ -599,6 +649,9 @@ async function evaluateStock(forceLive) {
           }
         }
       }
+    }
+    if (data) {
+      data = await enrichUSFundamentals(ticker, data, keys);
     }
   }
 
