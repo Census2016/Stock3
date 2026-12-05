@@ -9,288 +9,310 @@
   <style>
     :root {
       --bg: #0f172a;
-      --card: #1e293b;
+      --surface: #1e293b;
+      --surface-alt: #0b1220;
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-hover: #0ea5e9;
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --danger: #ef4444;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
       color: var(--text);
-      padding: 1.5rem;
-      display: flex;
-      justify-content: center;
+      line-height: 1.5;
+      padding: 1.5rem 1rem 3rem;
     }
-    .container {
-      width: 100%;
-      max-width: 640px;
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-    }
+    .container { max-width: 820px; margin: 0 auto; }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      margin-bottom: 1.25rem;
+      gap: 1rem;
+      flex-wrap: wrap;
     }
-    h1 {
-      margin: 0;
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--accent);
-    }
-    .card {
-      background-color: var(--card);
+    h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    .badge {
+      font-size: 0.78rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.25rem;
+      color: var(--accent);
+      font-weight: 600;
     }
-    details summary {
+    details.api-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1.25rem;
+    }
+    details.api-panel summary {
       cursor: pointer;
       font-weight: 600;
+      font-size: 0.92rem;
       color: var(--text);
       user-select: none;
     }
+    .api-desc { font-size: 0.82rem; color: var(--muted); margin: 0.5rem 0 0.85rem; }
     .api-grid {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 0.75rem;
-      margin-top: 1rem;
+      margin-bottom: 0.75rem;
     }
-    label {
-      font-size: 0.85rem;
-      color: var(--muted);
+    .field label {
       display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
       margin-bottom: 0.25rem;
     }
     input[type="text"], input[type="number"] {
       width: 100%;
-      padding: 0.6rem 0.75rem;
-      border-radius: 8px;
+      background: var(--surface-alt);
       border: 1px solid var(--border);
-      background-color: var(--bg);
       color: var(--text);
-      font-size: 0.95rem;
-    }
-    input:focus {
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.92rem;
       outline: none;
-      border-color: var(--accent);
     }
+    input:focus { border-color: var(--accent); }
     button {
-      background-color: var(--accent);
+      background: var(--accent);
       color: #0f172a;
       border: none;
-      border-radius: 8px;
-      padding: 0.65rem 1rem;
+      padding: 0.55rem 1rem;
+      border-radius: 0.5rem;
       font-weight: 600;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       cursor: pointer;
-      transition: background-color 0.15s;
+      transition: background 0.15s;
     }
-    button:hover { background-color: var(--accent-hover); }
+    button:hover { background: var(--accent-hover); }
     button.secondary {
-      background-color: var(--border);
+      background: var(--surface-alt);
       color: var(--text);
+      border: 1px solid var(--border);
     }
-    button.secondary:hover { background-color: #475569; }
-    .search-row {
+    button.secondary:hover { border-color: var(--accent); }
+    .search-bar {
       display: flex;
-      gap: 0.5rem;
-      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
     }
-    .search-row input {
+    .search-bar input {
+      flex: 1;
+      min-width: 160px;
       text-transform: uppercase;
       font-weight: 700;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
     }
     .status-bar {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      min-height: 1.2rem;
+    }
+    .status-bar.error { color: var(--red); }
+    .company-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .company-title { font-size: 1.2rem; font-weight: 700; }
+    .company-meta { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+    .peers-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .peers-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .peer-chip {
+      font-size: 0.76rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 0.375rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .peer-chip:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.9rem 1rem;
+    }
+    .metric-label { font-size: 0.76rem; color: var(--muted); margin-bottom: 0.3rem; }
+    .metric-value { font-size: 1.2rem; font-weight: 700; }
+    .metric-sub { font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
+    .eps-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .eps-input-wrap span { font-weight: 700; color: var(--muted); }
+    .eps-input-wrap input {
+      padding: 0.3rem 0.5rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-color: var(--accent);
+    }
+    .target-card {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 1px solid var(--accent);
+      border-radius: 0.85rem;
+      padding: 1.35rem;
+    }
+    .target-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .target-price { font-size: 2.1rem; font-weight: 800; color: var(--accent); }
+    .upside { font-size: 0.95rem; font-weight: 700; }
+    .upside.pos { color: var(--green); }
+    .upside.neg { color: var(--red); }
+    .slider-controls {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 0.75rem;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .badge {
-      background-color: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
-      padding: 0.2rem 0.55rem;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 0.75rem;
-    }
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.85rem;
-    }
-    .metric {
-      background-color: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.75rem;
-    }
-    .metric-label {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-bottom: 0.25rem;
-    }
-    .metric-value {
-      font-size: 1.15rem;
-      font-weight: 700;
-    }
-    .editable-metric-input {
-      font-size: 1.1rem !important;
-      font-weight: 700;
-      padding: 0.35rem 0.5rem !important;
-      margin-top: 0.1rem;
-      border-color: var(--accent) !important;
-    }
-    .target-box {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(14, 165, 233, 0.04));
-      border: 1px solid var(--accent);
-      border-radius: 12px;
-      padding: 1.25rem;
-      text-align: center;
-    }
-    .target-title {
-      font-size: 0.9rem;
-      color: var(--muted);
-      margin-bottom: 0.25rem;
-    }
-    .target-price {
-      font-size: 2.25rem;
-      font-weight: 800;
-      color: var(--accent);
-      margin: 0.25rem 0;
-    }
-    .upside {
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
-    .slider-group {
-      margin-top: 1.25rem;
-      text-align: left;
-    }
-    .slider-header {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.85rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
       margin-bottom: 0.5rem;
+      font-size: 0.88rem;
+    }
+    .peer-mid-btn {
+      font-size: 0.78rem;
+      padding: 0.25rem 0.6rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
     }
     input[type="range"] {
       width: 100%;
       accent-color: var(--accent);
       cursor: pointer;
+      margin: 0.4rem 0 0.75rem;
     }
-    .formula-note {
-      margin-top: 0.75rem;
-      font-size: 0.8rem;
-      color: var(--muted);
-      text-align: center;
-    }
-    .error-msg {
-      color: var(--danger);
-      font-size: 0.85rem;
-      margin-top: 0.5rem;
-      display: none;
-    }
+    .formula-note { font-size: 0.78rem; color: var(--muted); }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>12M Stock Valuator</h1>
-      <span id="providerBadge" class="badge">Alpha Vantage</span>
+      <span class="badge" id="providerBadge">Alpha Vantage</span>
     </header>
 
-    <div class="card">
-      <details>
-        <summary>API Keys (Stored Locally in Browser)</summary>
-        <div class="api-grid">
-          <p style="font-size: 0.8rem; color: var(--muted); margin: 0;">
-            Primary uses Alpha Vantage (25 req/day). If that limit hits, the app automatically fails over to your backup provider.
-          </p>
-          <div>
-            <label for="avKey">1. Primary: Alpha Vantage API Key</label>
-            <input type="text" id="avKey" />
-          </div>
-          <div>
-            <label for="fhKey">2. Backup: Finnhub API Key (Free: 60 req/min)</label>
-            <input type="text" id="fhKey" />
-          </div>
-          <div>
-            <label for="fmpKey">3. Secondary Backup: Financial Modeling Prep (FMP) Key</label>
-            <input type="text" id="fmpKey" />
-          </div>
-          <div style="display: flex; gap: 0.5rem; align-items: center;">
-            <button id="saveKeysBtn" type="button">Save Keys</button>
-            <span id="saveStatus" style="font-size: 0.8rem; color: var(--success);"></span>
-          </div>
+    <details class="api-panel">
+      <summary>API Keys (Stored Locally in Browser)</summary>
+      <p class="api-desc">
+        Primary uses Alpha Vantage (25 req/day). If that limit hits, the app automatically fails over to your backup providers.
+      </p>
+      <div class="api-grid">
+        <div class="field">
+          <label for="avKey">1. Primary: Alpha Vantage API Key</label>
+          <input type="text" id="avKey" />
         </div>
-      </details>
+        <div class="field">
+          <label for="fhKey">2. Backup: Finnhub API Key (60 req/min)</label>
+          <input type="text" id="fhKey" />
+        </div>
+        <div class="field">
+          <label for="fmpKey">3. Secondary Backup: FMP API Key</label>
+          <input type="text" id="fmpKey" />
+        </div>
+      </div>
+      <button type="button" id="saveKeysBtn">Save Keys</button>
+    </details>
+
+    <div class="search-bar">
+      <input type="text" id="tickerInput" value="FLUT" placeholder="Enter ticker (e.g. FLUT, NEE, JPM, PG)" />
+      <button type="button" id="evaluateBtn">Evaluate</button>
+      <button type="button" class="secondary" id="refreshBtn">Refresh Live</button>
     </div>
 
-    <div class="card">
-      <div class="search-row">
-        <input type="text" id="tickerInput" value="FLUT" placeholder="Ticker (e.g. AAPL)" />
-        <button id="evaluateBtn" type="button">Evaluate</button>
-        <button id="refreshBtn" class="secondary" type="button">Refresh Live</button>
-      </div>
-      <div id="errorMsg" class="error-msg"></div>
-      <div class="status-bar">
-        <span id="companyName">-</span>
-        <span id="sectorLabel">Sector: -</span>
-      </div>
-    </div>
+    <div class="status-bar" id="statusBar"></div>
 
-    <div class="card">
-      <div class="metrics-grid">
-        <div class="metric">
-          <div class="metric-label">Current Price</div>
-          <div class="metric-value" id="currentPrice">-</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Current Forward P/E</div>
-          <div class="metric-value" id="forwardPe">-</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Implied Forward EPS (Editable)</div>
-          <input type="number" id="forwardEpsInput" class="editable-metric-input" step="0.01" placeholder="0.00" />
-        </div>
-        <div class="metric">
-          <div class="metric-label">Peer Historical Forward P/E</div>
-          <div class="metric-value" id="peerPe">-</div>
-        </div>
-        <div class="metric" style="grid-column: span 2;">
-          <div class="metric-label">Wall Street Consensus Target</div>
-          <div class="metric-value" id="consensusTarget">-</div>
-        </div>
+    <div class="company-header">
+      <div class="company-title" id="companyName">-</div>
+      <div class="company-meta">Sector: <span id="sectorName">-</span></div>
+      <div class="peers-row" id="peersRow" style="display:none;">
+        <span class="peers-label">Discovered Peers:</span>
+        <div id="peerChips" style="display:flex;gap:0.4rem;flex-wrap:wrap;"></div>
       </div>
     </div>
 
-    <div class="target-box">
-      <div class="target-title">Your 12-Month Price Target</div>
-      <div class="target-price" id="priceTarget">$0.00</div>
-      <div class="upside" id="upsideLabel">-</div>
-
-      <div class="slider-group">
-        <div class="slider-header">
-          <span>Selected Multiple: <strong id="selectedMultipleLabel">18.0x</strong></span>
-          <span>Peer mid: <span id="peerMidLabel">18.5x</span></span>
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Current Price</div>
+        <div class="metric-value" id="currentPrice">-</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Current Forward P/E</div>
+        <div class="metric-value" id="currentFwdPe">-</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Implied Forward EPS (Editable)</div>
+        <div class="eps-input-wrap">
+          <span>$</span>
+          <input type="number" id="fwdEpsInput" step="0.01" placeholder="0.00" />
         </div>
-        <input type="range" id="multipleSlider" min="5" max="60" step="0.5" value="18" />
+        <div class="metric-sub" id="epsSourceNote">Auto-calculated or custom</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Peer Historical Forward P/E</div>
+        <div class="metric-value" id="peerFwdPe">-</div>
+        <div class="metric-sub" id="peerMethodNote">Sector & live peer blend</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Wall Street Consensus Target</div>
+        <div class="metric-value" id="consensusTarget">-</div>
+      </div>
+    </div>
+
+    <div class="target-card">
+      <div class="target-top">
+        <div>
+          <div class="metric-label">Your 12-Month Price Target</div>
+          <div class="target-price" id="targetPrice">$0.00</div>
+        </div>
+        <div class="upside" id="upsideText"></div>
       </div>
 
-      <div class="formula-note">Formula: Forward EPS &times; Target Multiple</div>
+      <div class="slider-controls">
+        <span>Selected Multiple: <strong id="selectedMultipleText">18.0x</strong></span>
+        <button type="button" class="peer-mid-btn" id="applyPeerMidBtn">Peer mid: 18.5x</button>
+      </div>
+
+      <input type="range" id="multipleSlider" min="5" max="45" step="0.1" value="18.0" />
+      <div class="formula-note">Formula: Implied Forward EPS &times; Target Multiple</div>
     </div>
   </div>
 
@@ -301,207 +323,275 @@
       fmp: "K8Mt6D5GMju7ewmwKBMC9Wj7LjmtORxi"
     };
 
-    const SECTOR_PE_BENCHMARKS = {
-      "TECHNOLOGY": 26.5,
-      "COMMUNICATION SERVICES": 19.5,
-      "CONSUMER CYCLICAL": 21.0,
-      "CONSUMER DISCRETIONARY": 21.0,
-      "CONSUMER DEFENSIVE": 20.5,
-      "CONSUMER STAPLES": 20.5,
-      "HEALTHCARE": 19.0,
-      "HEALTH CARE": 19.0,
-      "FINANCIAL SERVICES": 13.5,
-      "FINANCIALS": 13.5,
-      "INDUSTRIALS": 18.5,
-      "ENERGY": 11.5,
-      "UTILITIES": 16.5,
-      "REAL ESTATE": 17.5,
-      "BASIC MATERIALS": 15.0,
-      "MATERIALS": 15.0
-    };
+    const SECTOR_BENCHMARKS = [
+      { keys: ["utility", "utilities", "electric", "water", "gas"], pe: 16.5, label: "Utilities" },
+      { keys: ["telecom", "communication", "wireless", "media", "broadcasting"], pe: 13.5, label: "Telecoms & Comm." },
+      { keys: ["financial", "bank", "insurance", "capital markets", "credit"], pe: 13.5, label: "Financials" },
+      { keys: ["consumer defensive", "consumer staples", "food", "beverage", "household", "tobacco"], pe: 20.5, label: "Consumer Staples" },
+      { keys: ["consumer cyclical", "consumer discretionary", "retail", "gaming", "gambling", "hospitality", "apparel", "auto"], pe: 19.5, label: "Consumer Discretionary" },
+      { keys: ["technology", "software", "semiconductor", "it services", "hardware"], pe: 26.5, label: "Technology" },
+      { keys: ["healthcare", "biotech", "pharmaceutical", "medical"], pe: 18.5, label: "Healthcare" },
+      { keys: ["industrial", "aerospace", "defense", "machinery", "transportation"], pe: 19.0, label: "Industrials" },
+      { keys: ["energy", "oil", "gas & consumable"], pe: 12.0, label: "Energy" },
+      { keys: ["real estate", "reit"], pe: 17.5, label: "Real Estate" },
+      { keys: ["basic materials", "materials", "chemicals", "mining", "metals"], pe: 15.5, label: "Materials" }
+    ];
 
     let state = {
-      ticker: "FLUT",
       price: null,
-      forwardPe: null,
-      forwardEps: null,
+      fwdPe: null,
+      fwdEps: null,
       peerPe: 18.5,
-      consensusTarget: null,
-      multiple: 18.0
+      consensus: null
     };
+
+    const el = (id) => document.getElementById(id);
+
+    function loadKeys() {
+      el("avKey").value = localStorage.getItem("sv_av_key") || DEFAULT_KEYS.av;
+      el("fhKey").value = localStorage.getItem("sv_fh_key") || DEFAULT_KEYS.fh;
+      el("fmpKey").value = localStorage.getItem("sv_fmp_key") || DEFAULT_KEYS.fmp;
+    }
 
     function getKeys() {
       return {
-        av: localStorage.getItem("sv_av_key") || DEFAULT_KEYS.av,
-        fh: localStorage.getItem("sv_fh_key") || DEFAULT_KEYS.fh,
-        fmp: localStorage.getItem("sv_fmp_key") || DEFAULT_KEYS.fmp
+        av: el("avKey").value.trim() || DEFAULT_KEYS.av,
+        fh: el("fhKey").value.trim() || DEFAULT_KEYS.fh,
+        fmp: el("fmpKey").value.trim() || DEFAULT_KEYS.fmp
       };
     }
 
-    function initKeys() {
+    el("saveKeysBtn").addEventListener("click", () => {
       const keys = getKeys();
-      if (!localStorage.getItem("sv_av_key")) localStorage.setItem("sv_av_key", DEFAULT_KEYS.av);
-      if (!localStorage.getItem("sv_fh_key")) localStorage.setItem("sv_fh_key", DEFAULT_KEYS.fh);
-      if (!localStorage.getItem("sv_fmp_key")) localStorage.setItem("sv_fmp_key", DEFAULT_KEYS.fmp);
-
-      document.getElementById("avKey").value = keys.av;
-      document.getElementById("fhKey").value = keys.fh;
-      document.getElementById("fmpKey").value = keys.fmp;
-    }
-
-    document.getElementById("saveKeysBtn").addEventListener("click", () => {
-      localStorage.setItem("sv_av_key", document.getElementById("avKey").value.trim() || DEFAULT_KEYS.av);
-      localStorage.setItem("sv_fh_key", document.getElementById("fhKey").value.trim() || DEFAULT_KEYS.fh);
-      localStorage.setItem("sv_fmp_key", document.getElementById("fmpKey").value.trim() || DEFAULT_KEYS.fmp);
-      const status = document.getElementById("saveStatus");
-      status.textContent = "Saved!";
-      setTimeout(() => { status.textContent = ""; }, 2000);
+      localStorage.setItem("sv_av_key", keys.av);
+      localStorage.setItem("sv_fh_key", keys.fh);
+      localStorage.setItem("sv_fmp_key", keys.fmp);
+      setStatus("API keys saved locally.", false);
     });
 
-    function showError(msg) {
-      const el = document.getElementById("errorMsg");
-      if (!msg) {
-        el.style.display = "none";
-        el.textContent = "";
-      } else {
-        el.style.display = "block";
-        el.textContent = msg;
-      }
+    function setStatus(msg, isError = false) {
+      const bar = el("statusBar");
+      bar.textContent = msg;
+      bar.className = isError ? "status-bar error" : "status-bar";
     }
 
-    function recalculateTarget() {
-      const epsVal = parseFloat(document.getElementById("forwardEpsInput").value);
-      state.forwardEps = isNaN(epsVal) ? null : epsVal;
-      state.multiple = parseFloat(document.getElementById("multipleSlider").value) || 18.0;
-
-      document.getElementById("selectedMultipleLabel").textContent = `${state.multiple.toFixed(1)}x`;
-
-      const targetEl = document.getElementById("priceTarget");
-      const upsideEl = document.getElementById("upsideLabel");
-
-      if (state.forwardEps !== null && !isNaN(state.forwardEps)) {
-        const target = state.forwardEps * state.multiple;
-        targetEl.textContent = `$${target.toFixed(2)}`;
-
-        if (state.price && state.price > 0) {
-          const pct = ((target - state.price) / state.price) * 100;
-          const sign = pct >= 0 ? "+" : "";
-          upsideEl.textContent = `${sign}${pct.toFixed(1)}% vs Current Price`;
-          upsideEl.style.color = pct >= 0 ? "var(--success)" : "var(--danger)";
-        } else {
-          upsideEl.textContent = "-";
-          upsideEl.style.color = "var(--muted)";
+    function getSectorBaseline(sectorStr, industryStr) {
+      const combined = `${sectorStr || ""} ${industryStr || ""}`.toLowerCase();
+      for (const entry of SECTOR_BENCHMARKS) {
+        if (entry.keys.some((k) => combined.includes(k))) {
+          return entry;
         }
-      } else {
-        targetEl.textContent = "$0.00";
-        upsideEl.textContent = "-";
-        upsideEl.style.color = "var(--muted)";
       }
+      return { pe: 18.5, label: "Market Average" };
     }
 
-    document.getElementById("forwardEpsInput").addEventListener("input", recalculateTarget);
-    document.getElementById("multipleSlider").addEventListener("input", recalculateTarget);
+    function median(arr) {
+      if (!arr.length) return null;
+      const sorted = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+
+    async function fetchJson(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
 
     async function fetchAlphaVantage(ticker, key) {
-      const [overviewRes, quoteRes] = await Promise.all([
-        fetch(`https://www.alphavantage.co/query?function=OVERVIEW&symbol=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(key)}`),
-        fetch(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(key)}`)
+      const [quoteRes, overviewRes] = await Promise.all([
+        fetchJson(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${ticker}&apikey=${key}`),
+        fetchJson(`https://www.alphavantage.co/query?function=OVERVIEW&symbol=${ticker}&apikey=${key}`)
       ]);
-      const overview = await overviewRes.json();
-      const quoteData = await quoteRes.json();
-
-      if (overview.Note || overview.Information || quoteData.Note || quoteData.Information) {
+      if (quoteRes.Note || quoteRes.Information || overviewRes.Note || overviewRes.Information) {
         throw new Error("Alpha Vantage rate limit reached");
       }
-      if (!overview.Symbol && (!quoteData["Global Quote"] || !quoteData["Global Quote"]["05. price"])) {
-        throw new Error("Ticker not found on Alpha Vantage");
-      }
+      const gq = quoteRes["Global Quote"] || {};
+      const price = parseFloat(gq["05. price"]);
+      if (!price || isNaN(price)) throw new Error("No quote data from Alpha Vantage");
 
-      const price = parseFloat(quoteData["Global Quote"]?.["05. price"]) || null;
-      const forwardPe = parseFloat(overview.ForwardPE) || null;
-      const forwardEps = parseFloat(overview.ForwardEPS) || (price && forwardPe ? price / forwardPe : null);
-      const consensusTarget = parseFloat(overview.AnalystTargetPrice) || null;
-      const sector = overview.Sector || "N/A";
-      const name = overview.Name || ticker;
+      const fwdPe = parseFloat(overviewRes.ForwardPE);
+      const eps = parseFloat(overviewRes.EPS);
+      const target = parseFloat(overviewRes.AnalystTargetPrice);
 
-      return { provider: "Alpha Vantage", name, sector, price, forwardPe, forwardEps, consensusTarget };
+      return {
+        provider: "Alpha Vantage",
+        name: overviewRes.Name || ticker,
+        sector: overviewRes.Sector || "",
+        industry: overviewRes.Industry || "",
+        price,
+        fwdPe: fwdPe > 0 ? fwdPe : null,
+        fwdEps: (price && fwdPe > 0) ? price / fwdPe : (eps > 0 ? eps : null),
+        consensus: target > 0 ? target : null
+      };
     }
 
     async function fetchFinnhub(ticker, key) {
-      const [quoteRes, metricRes, profileRes] = await Promise.all([
-        fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(ticker)}&token=${encodeURIComponent(key)}`),
-        fetch(`https://finnhub.io/api/v1/stock/metric?symbol=${encodeURIComponent(ticker)}&metric=all&token=${encodeURIComponent(key)}`),
-        fetch(`https://finnhub.io/api/v1/stock/profile2?symbol=${encodeURIComponent(ticker)}&token=${encodeURIComponent(key)}`)
+      const [quote, profile, metric, target] = await Promise.all([
+        fetchJson(`https://finnhub.io/api/v1/quote?symbol=${ticker}&token=${key}`),
+        fetchJson(`https://finnhub.io/api/v1/stock/profile2?symbol=${ticker}&token=${key}`),
+        fetchJson(`https://finnhub.io/api/v1/stock/metric?symbol=${ticker}&metric=all&token=${key}`),
+        fetchJson(`https://finnhub.io/api/v1/stock/price-target?symbol=${ticker}&token=${key}`).catch(() => ({}))
       ]);
+      if (!quote || !quote.c || quote.c <= 0) throw new Error("No quote from Finnhub");
 
-      if (quoteRes.status === 429 || metricRes.status === 429) {
-        throw new Error("Finnhub rate limit reached");
-      }
+      const m = (metric && metric.metric) || {};
+      const fwdPe = parseFloat(m.forwardPE || m.peNormalizedAnnual || m.peTTM);
+      const eps = parseFloat(m.epsNormalizedAnnual || m.epsTTM);
 
-      const quote = await quoteRes.json();
-      const metrics = await metricRes.json();
-      const profile = await profileRes.json();
-
-      const price = parseFloat(quote.c) || null;
-      if (!price && !profile.name) {
-        throw new Error("Ticker not found on Finnhub");
-      }
-
-      const m = metrics.metric || {};
-      const forwardPe = parseFloat(m.forwardPE) || parseFloat(m.peNormalizedAnnual) || null;
-      const forwardEps = parseFloat(m.epsEstimateNextYear) || (price && forwardPe ? price / forwardPe : null);
-      const consensusTarget = parseFloat(m.targetMeanPrice) || null;
-      const sector = profile.finnhubIndustry || "N/A";
-      const name = profile.name || ticker;
-
-      return { provider: "Finnhub", name, sector, price, forwardPe, forwardEps, consensusTarget };
+      return {
+        provider: "Finnhub",
+        name: profile.name || ticker,
+        sector: profile.finnhubIndustry || "",
+        industry: profile.finnhubIndustry || "",
+        price: quote.c,
+        fwdPe: fwdPe > 0 ? fwdPe : null,
+        fwdEps: (quote.c && fwdPe > 0) ? quote.c / fwdPe : (eps > 0 ? eps : null),
+        consensus: target && target.targetMean > 0 ? target.targetMean : null
+      };
     }
 
-    async function fetchFMP(ticker, key) {
-      const [quoteRes, profileRes] = await Promise.all([
-        fetch(`https://financialmodelingprep.com/api/v3/quote/${encodeURIComponent(ticker)}?apikey=${encodeURIComponent(key)}`),
-        fetch(`https://financialmodelingprep.com/api/v3/profile/${encodeURIComponent(ticker)}?apikey=${encodeURIComponent(key)}`)
+    async function fetchFmp(ticker, key) {
+      const [profileArr, ratiosArr] = await Promise.all([
+        fetchJson(`https://financialmodelingprep.com/api/v3/profile/${ticker}?apikey=${key}`),
+        fetchJson(`https://financialmodelingprep.com/api/v3/ratios-ttm/${ticker}?apikey=${key}`).catch(() => [])
       ]);
+      const p = Array.isArray(profileArr) ? profileArr[0] : null;
+      if (!p || !p.price) throw new Error("No data from FMP");
+      const r = Array.isArray(ratiosArr) ? ratiosArr[0] : {};
+      const pe = parseFloat(r.priceEarningsRatioTTM);
 
-      const quoteArr = await quoteRes.json();
-      const profileArr = await profileRes.json();
-
-      if (quoteArr["Error Message"] || !Array.isArray(quoteArr) || quoteArr.length === 0) {
-        throw new Error("FMP fetch failed or ticker not found");
-      }
-
-      const q = quoteArr[0];
-      const p = Array.isArray(profileArr) && profileArr[0] ? profileArr[0] : {};
-
-      const price = parseFloat(q.price) || null;
-      const pe = parseFloat(q.pe) || null;
-      const eps = parseFloat(q.eps) || (price && pe ? price / pe : null);
-      const sector = p.sector || "N/A";
-      const name = q.name || p.companyName || ticker;
-
-      return { provider: "FMP", name, sector, price, forwardPe: pe, forwardEps: eps, consensusTarget: null };
+      return {
+        provider: "FMP",
+        name: p.companyName || ticker,
+        sector: p.sector || "",
+        industry: p.industry || "",
+        price: p.price,
+        fwdPe: pe > 0 ? pe : null,
+        fwdEps: (p.price && pe > 0) ? p.price / pe : null,
+        consensus: null
+      };
     }
 
-    async function evaluateTicker(forceRefresh = false) {
-      const ticker = document.getElementById("tickerInput").value.trim().toUpperCase();
-      if (!ticker) return;
-      state.ticker = ticker;
-      showError("");
+    async function discoverPeersAndPe(ticker, sector, industry, keys) {
+      let rawPeers = [];
+      try {
+        const fhPeers = await fetchJson(`https://finnhub.io/api/v1/stock/peers?symbol=${ticker}&token=${keys.fh}`);
+        if (Array.isArray(fhPeers)) rawPeers = fhPeers;
+      } catch (_) {}
 
-      const cacheKey = `sv_cache_${ticker}`;
-      if (!forceRefresh) {
-        const cached = localStorage.getItem(cacheKey);
-        if (cached) {
+      if (!rawPeers.length) {
+        try {
+          const fmpPeers = await fetchJson(`https://financialmodelingprep.com/api/v4/stock_peers?symbol=${ticker}&apikey=${keys.fmp}`);
+          if (Array.isArray(fmpPeers) && fmpPeers[0] && Array.isArray(fmpPeers[0].peersList)) {
+            rawPeers = fmpPeers[0].peersList;
+          }
+        } catch (_) {}
+      }
+
+      const cleanPeers = [...new Set(rawPeers)]
+        .filter((s) => s && s !== ticker && !s.includes("."))
+        .slice(0, 5);
+
+      const peerPes = [];
+      await Promise.all(
+        cleanPeers.slice(0, 4).map(async (peerSym) => {
           try {
-            const parsed = JSON.parse(cached);
-            if (Date.now() - parsed.timestamp < 1000 * 60 * 60 * 6) {
-              applyData(parsed.data);
+            const mRes = await fetchJson(`https://finnhub.io/api/v1/stock/metric?symbol=${peerSym}&metric=all&token=${keys.fh}`);
+            const m = (mRes && mRes.metric) || {};
+            const val = parseFloat(m.forwardPE || m.peNormalizedAnnual || m.peTTM);
+            if (val > 2 && val < 120) {
+              peerPes.push(val);
               return;
             }
-          } catch (e) {}
+          } catch (_) {}
+          try {
+            const rRes = await fetchJson(`https://financialmodelingprep.com/api/v3/ratios-ttm/${peerSym}?apikey=${keys.fmp}`);
+            const r = Array.isArray(rRes) ? rRes[0] : {};
+            const val = parseFloat(r.priceEarningsRatioTTM);
+            if (val > 2 && val < 120) peerPes.push(val);
+          } catch (_) {}
+        })
+      );
+
+      const baseline = getSectorBaseline(sector, industry);
+      const livePeerMed = median(peerPes);
+
+      let finalPeerPe = baseline.pe;
+      let methodNote = `${baseline.label} historical avg`;
+
+      if (livePeerMed !== null) {
+        finalPeerPe = Number((livePeerMed * 0.7 + baseline.pe * 0.3).toFixed(1));
+        methodNote = `${peerPes.length} peers (${livePeerMed.toFixed(1)}x) + ${baseline.label}`;
+      }
+
+      return {
+        peers: cleanPeers,
+        peerPe: finalPeerPe,
+        methodNote
+      };
+    }
+
+    function renderPeers(peers) {
+      const row = el("peersRow");
+      const container = el("peerChips");
+      container.innerHTML = "";
+      if (!peers || !peers.length) {
+        row.style.display = "none";
+        return;
+      }
+      row.style.display = "flex";
+      peers.forEach((sym) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "peer-chip";
+        chip.textContent = sym;
+        chip.addEventListener("click", () => {
+          el("tickerInput").value = sym;
+          evaluateStock(true);
+        });
+        container.appendChild(chip);
+      });
+    }
+
+    function updateValuation() {
+      const eps = parseFloat(el("fwdEpsInput").value);
+      const mult = parseFloat(el("multipleSlider").value);
+      el("selectedMultipleText").textContent = `${mult.toFixed(1)}x`;
+
+      if (!isNaN(eps) && eps > 0 && !isNaN(mult)) {
+        const target = eps * mult;
+        el("targetPrice").textContent = `$${target.toFixed(2)}`;
+        if (state.price && state.price > 0) {
+          const diffPct = ((target - state.price) / state.price) * 100;
+          const sign = diffPct >= 0 ? "+" : "";
+          el("upsideText").textContent = `${sign}${diffPct.toFixed(1)}% vs Current`;
+          el("upsideText").className = `upside ${diffPct >= 0 ? "pos" : "neg"}`;
+        } else {
+          el("upsideText").textContent = "";
+        }
+      } else {
+        el("targetPrice").textContent = "$0.00";
+        el("upsideText").textContent = "";
+      }
+    }
+
+    async function evaluateStock(forceLive = false) {
+      const ticker = el("tickerInput").value.trim().toUpperCase();
+      if (!ticker) return;
+      el("tickerInput").value = ticker;
+
+      const cacheKey = `sv_cache_${ticker}`;
+      if (!forceLive) {
+        const cached = sessionStorage.getItem(cacheKey);
+        if (cached) {
+          applyData(JSON.parse(cached));
+          setStatus(`Loaded cached valuation for ${ticker}. Click "Refresh Live" for latest.`);
+          return;
         }
       }
 
+      setStatus(`Evaluating ${ticker} and discovering sector peers...`);
       const keys = getKeys();
       let data = null;
 
@@ -512,57 +602,81 @@
           data = await fetchFinnhub(ticker, keys.fh);
         } catch (e2) {
           try {
-            data = await fetchFMP(ticker, keys.fmp);
+            data = await fetchFmp(ticker, keys.fmp);
           } catch (e3) {
-            showError("All providers failed or rate-limited. You can still enter Implied Forward EPS manually below.");
+            setStatus(`Could not retrieve data for ${ticker}. Check symbol or API limits.`, true);
             return;
           }
         }
       }
 
-      localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data }));
+      const peerInfo = await discoverPeersAndPe(ticker, data.sector, data.industry, keys);
+      data.peers = peerInfo.peers;
+      data.peerPe = peerInfo.peerPe;
+      data.methodNote = peerInfo.methodNote;
+
+      sessionStorage.setItem(cacheKey, JSON.stringify(data));
       applyData(data);
+      setStatus(`Updated ${ticker} via ${data.provider}.`);
     }
 
     function applyData(data) {
-      document.getElementById("providerBadge").textContent = data.provider;
-      document.getElementById("companyName").textContent = data.name || state.ticker;
-      document.getElementById("sectorLabel").textContent = `Sector: ${data.sector || "-"}`;
-
       state.price = data.price;
-      state.forwardPe = data.forwardPe;
-      state.forwardEps = data.forwardEps;
-      state.consensusTarget = data.consensusTarget;
+      state.fwdPe = data.fwdPe;
+      state.fwdEps = data.fwdEps;
+      state.peerPe = data.peerPe || 18.5;
+      state.consensus = data.consensus;
 
-      const sectorUpper = (data.sector || "").toUpperCase();
-      const peerMid = SECTOR_PE_BENCHMARKS[sectorUpper] || 18.5;
-      state.peerPe = peerMid;
+      el("providerBadge").textContent = data.provider;
+      el("companyName").textContent = data.name || "-";
+      const sectorDisplay = [data.sector, data.industry && data.industry !== data.sector ? data.industry : ""]
+        .filter(Boolean)
+        .join(" • ");
+      el("sectorName").textContent = sectorDisplay || "Unknown";
 
-      document.getElementById("currentPrice").textContent = data.price ? `$${data.price.toFixed(2)}` : "-";
-      document.getElementById("forwardPe").textContent = data.forwardPe ? `${data.forwardPe.toFixed(1)}x` : "-";
-      document.getElementById("forwardEpsInput").value = data.forwardEps ? data.forwardEps.toFixed(2) : "";
-      document.getElementById("peerPe").textContent = `${peerMid.toFixed(1)}x`;
-      document.getElementById("peerMidLabel").textContent = `${peerMid.toFixed(1)}x`;
-      document.getElementById("consensusTarget").textContent = data.consensusTarget ? `$${data.consensusTarget.toFixed(2)}` : "-";
+      el("currentPrice").textContent = data.price ? `$${data.price.toFixed(2)}` : "-";
+      el("currentFwdPe").textContent = data.fwdPe ? `${data.fwdPe.toFixed(1)}x` : "-";
+      el("fwdEpsInput").value = data.fwdEps ? data.fwdEps.toFixed(2) : "";
+      el("epsSourceNote").textContent = data.fwdEps ? "Editable (from market data)" : "Enter custom Forward EPS";
 
-      document.getElementById("multipleSlider").value = peerMid;
-      recalculateTarget();
+      el("peerFwdPe").textContent = `${state.peerPe.toFixed(1)}x`;
+      el("peerMethodNote").textContent = data.methodNote || "Sector benchmark";
+      el("consensusTarget").textContent = data.consensus ? `$${data.consensus.toFixed(2)}` : "-";
+
+      renderPeers(data.peers || []);
+
+      const slider = el("multipleSlider");
+      const minMult = Math.max(4, Math.floor(state.peerPe * 0.5));
+      const maxMult = Math.max(30, Math.ceil(state.peerPe * 1.8));
+      slider.min = minMult;
+      slider.max = maxMult;
+      slider.value = state.peerPe.toFixed(1);
+
+      el("applyPeerMidBtn").textContent = `Peer mid: ${state.peerPe.toFixed(1)}x`;
+      updateValuation();
     }
 
-    document.getElementById("evaluateBtn").addEventListener("click", () => evaluateTicker(false));
-    document.getElementById("refreshBtn").addEventListener("click", () => evaluateTicker(true));
-    document.getElementById("tickerInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") evaluateTicker(false);
+    el("evaluateBtn").addEventListener("click", () => evaluateStock(false));
+    el("refreshBtn").addEventListener("click", () => evaluateStock(true));
+    el("tickerInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") evaluateStock(false);
+    });
+    el("fwdEpsInput").addEventListener("input", () => {
+      el("epsSourceNote").textContent = "Custom manual EPS";
+      updateValuation();
+    });
+    el("multipleSlider").addEventListener("input", updateValuation);
+    el("applyPeerMidBtn").addEventListener("click", () => {
+      el("multipleSlider").value = state.peerPe.toFixed(1);
+      updateValuation();
     });
 
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 
-    initKeys();
-    evaluateTicker(false);
+    loadKeys();
+    evaluateStock(false);
   </script>
 </body>
 </html>
