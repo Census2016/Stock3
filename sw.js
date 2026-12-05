@@ -1,4 +1,4 @@
-const CACHE_NAME = "stock-valuator-v8";
+const CACHE_NAME = "stock-valuator-v10";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
@@ -22,15 +22,13 @@ self.addEventListener("fetch", (event) => {
   const url = event.request.url;
   if (
     url.includes("alphavantage.co") ||
+    url.includes("twelvedata.com") ||
     url.includes("finnhub.io") ||
     url.includes("financialmodelingprep.com") ||
-    url.includes("twelvedata.com") ||
-    url.includes("yahoo.com") ||
     url.includes("tmx.com") ||
-    url.includes("stooq.com") ||
-    url.includes("allorigins.win") ||
     url.includes("corsproxy.io") ||
-    url.includes("codetabs.com")
+    url.includes("allorigins.win") ||
+    url.includes("yahoo.com")
   ) {
     return;
   }
