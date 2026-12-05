@@ -168,6 +168,7 @@
     .metric-label { font-size: 0.76rem; color: var(--muted); margin-bottom: 0.3rem; }
     .metric-value { font-size: 1.2rem; font-weight: 700; }
     .metric-sub { font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
+    .metric-sub.warn { color: var(--amber); }
     .eps-input-wrap {
       display: flex;
       align-items: center;
@@ -275,11 +276,11 @@
         <div class="metric-value" id="currentPrice">-</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Current Forward P/E</div>
+        <div class="metric-label">Forward P/E (Next Yr)</div>
         <div class="metric-value" id="currentFwdPe">-</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Implied Forward EPS (Editable)</div>
+        <div class="metric-label">Next Year Annual EPS</div>
         <div class="eps-input-wrap">
           <span>$</span>
           <input type="number" id="fwdEpsInput" step="0.01" placeholder="0.00" />
@@ -312,7 +313,7 @@
       </div>
 
       <input type="range" id="multipleSlider" min="5" max="45" step="0.1" value="18.0" />
-      <div class="formula-note">Formula: Implied Forward EPS &times; Target Multiple</div>
+      <div class="formula-note">Formula: Next Year Annual EPS &times; Target Multiple</div>
     </div>
   </div>
 
@@ -341,6 +342,8 @@
       price: null,
       fwdPe: null,
       fwdEps: null,
+      epsLabel: "",
+      epsIsFallback: false,
       peerPe: 18.5,
       consensus: null
     };
@@ -398,6 +401,69 @@
       return res.json();
     }
 
+    async function fetchNextYearAnnualEps(ticker, keys) {
+      const currentYear = new Date().getFullYear();
+
+      try {
+        const fmpEst = await fetchJson(`https://financialmodelingprep.com/api/v3/analyst-estimates/${ticker}?apikey=${keys.fmp}`);
+        if (Array.isArray(fmpEst) && fmpEst.length) {
+          const futureYears = fmpEst
+            .filter((item) => item.date && parseInt(item.date.slice(0, 4), 10) > currentYear && parseFloat(item.epsAvg) > 0)
+            .sort((a, b) => a.date.localeCompare(b.date));
+
+          if (futureYears.length) {
+            const fyYear = futureYears[0].date.slice(0, 4);
+            return {
+              eps: parseFloat(futureYears[0].epsAvg),
+              label: `FY${fyYear} Annual Consensus (FMP)`,
+              isFallback: false
+            };
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const avEst = await fetchJson(`https://www.alphavantage.co/query?function=EARNINGS_ESTIMATES&symbol=${ticker}&apikey=${keys.av}`);
+        if (avEst && Array.isArray(avEst.estimates)) {
+          const annualFuture = avEst.estimates
+            .filter((e) => {
+              const horizon = (e.horizon || "").toLowerCase();
+              const dateYear = e.date ? parseInt(e.date.slice(0, 4), 10) : 0;
+              return (horizon.includes("next fiscal year") || (horizon.includes("fiscal year") && dateYear > currentYear)) && parseFloat(e.eps_estimate_average) > 0;
+            })
+            .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+
+          if (annualFuture.length) {
+            const yr = annualFuture[0].date ? annualFuture[0].date.slice(0, 4) : currentYear + 1;
+            return {
+              eps: parseFloat(annualFuture[0].eps_estimate_average),
+              label: `FY${yr} Annual Consensus (AV)`,
+              isFallback: false
+            };
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const fhEst = await fetchJson(`https://finnhub.io/api/v1/stock/eps-estimate?symbol=${ticker}&freq=annual&token=${keys.fh}`);
+        if (fhEst && Array.isArray(fhEst.data)) {
+          const futureAnnual = fhEst.data
+            .filter((d) => d.year && d.year > currentYear && parseFloat(d.epsAvg) > 0)
+            .sort((a, b) => a.year - b.year);
+
+          if (futureAnnual.length) {
+            return {
+              eps: parseFloat(futureAnnual[0].epsAvg),
+              label: `FY${futureAnnual[0].year} Annual Consensus (Finnhub)`,
+              isFallback: false
+            };
+          }
+        }
+      } catch (_) {}
+
+      return null;
+    }
+
     async function fetchAlphaVantage(ticker, key) {
       const [quoteRes, overviewRes] = await Promise.all([
         fetchJson(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${ticker}&apikey=${key}`),
@@ -411,17 +477,20 @@
       if (!price || isNaN(price)) throw new Error("No quote data from Alpha Vantage");
 
       const fwdPe = parseFloat(overviewRes.ForwardPE);
-      const eps = parseFloat(overviewRes.EPS);
+      const ttmEps = parseFloat(overviewRes.EPS);
       const target = parseFloat(overviewRes.AnalystTargetPrice);
 
+      const hasFwd = price && fwdPe > 0;
       return {
         provider: "Alpha Vantage",
         name: overviewRes.Name || ticker,
         sector: overviewRes.Sector || "",
         industry: overviewRes.Industry || "",
         price,
-        fwdPe: fwdPe > 0 ? fwdPe : null,
-        fwdEps: (price && fwdPe > 0) ? price / fwdPe : (eps > 0 ? eps : null),
+        fwdPe: hasFwd ? fwdPe : null,
+        fwdEps: hasFwd ? price / fwdPe : (ttmEps > 0 ? ttmEps : null),
+        epsLabel: hasFwd ? "Fallback: Implied Forward EPS (NTM/FY1)" : "Fallback: Trailing 12M EPS",
+        epsIsFallback: true,
         consensus: target > 0 ? target : null
       };
     }
@@ -436,17 +505,21 @@
       if (!quote || !quote.c || quote.c <= 0) throw new Error("No quote from Finnhub");
 
       const m = (metric && metric.metric) || {};
-      const fwdPe = parseFloat(m.forwardPE || m.peNormalizedAnnual || m.peTTM);
-      const eps = parseFloat(m.epsNormalizedAnnual || m.epsTTM);
+      const explicitFwdPe = parseFloat(m.forwardPE);
+      const ttmPe = parseFloat(m.peNormalizedAnnual || m.peTTM);
+      const ttmEps = parseFloat(m.epsNormalizedAnnual || m.epsTTM);
 
+      const hasFwd = quote.c && explicitFwdPe > 0;
       return {
         provider: "Finnhub",
         name: profile.name || ticker,
         sector: profile.finnhubIndustry || "",
         industry: profile.finnhubIndustry || "",
         price: quote.c,
-        fwdPe: fwdPe > 0 ? fwdPe : null,
-        fwdEps: (quote.c && fwdPe > 0) ? quote.c / fwdPe : (eps > 0 ? eps : null),
+        fwdPe: hasFwd ? explicitFwdPe : (ttmPe > 0 ? ttmPe : null),
+        fwdEps: hasFwd ? quote.c / explicitFwdPe : (ttmEps > 0 ? ttmEps : null),
+        epsLabel: hasFwd ? "Fallback: Implied Forward EPS (NTM/FY1)" : "Fallback: Trailing 12M EPS",
+        epsIsFallback: true,
         consensus: target && target.targetMean > 0 ? target.targetMean : null
       };
     }
@@ -469,6 +542,8 @@
         price: p.price,
         fwdPe: pe > 0 ? pe : null,
         fwdEps: (p.price && pe > 0) ? p.price / pe : null,
+        epsLabel: "Fallback: Trailing 12M EPS",
+        epsIsFallback: true,
         consensus: null
       };
     }
@@ -581,7 +656,7 @@
       if (!ticker) return;
       el("tickerInput").value = ticker;
 
-      const cacheKey = `sv_cache_${ticker}`;
+      const cacheKey = `sv_cache_fy2_${ticker}`;
       if (!forceLive) {
         const cached = sessionStorage.getItem(cacheKey);
         if (cached) {
@@ -591,7 +666,7 @@
         }
       }
 
-      setStatus(`Evaluating ${ticker} and discovering sector peers...`);
+      setStatus(`Evaluating ${ticker}, fetching next year's annual EPS, and discovering peers...`);
       const keys = getKeys();
       let data = null;
 
@@ -610,6 +685,16 @@
         }
       }
 
+      const nextYrEpsData = await fetchNextYearAnnualEps(ticker, keys);
+      if (nextYrEpsData && nextYrEpsData.eps > 0) {
+        data.fwdEps = nextYrEpsData.eps;
+        data.epsLabel = nextYrEpsData.label;
+        data.epsIsFallback = false;
+        if (data.price > 0) {
+          data.fwdPe = data.price / nextYrEpsData.eps;
+        }
+      }
+
       const peerInfo = await discoverPeersAndPe(ticker, data.sector, data.industry, keys);
       data.peers = peerInfo.peers;
       data.peerPe = peerInfo.peerPe;
@@ -624,6 +709,8 @@
       state.price = data.price;
       state.fwdPe = data.fwdPe;
       state.fwdEps = data.fwdEps;
+      state.epsLabel = data.epsLabel || "";
+      state.epsIsFallback = Boolean(data.epsIsFallback);
       state.peerPe = data.peerPe || 18.5;
       state.consensus = data.consensus;
 
@@ -637,7 +724,15 @@
       el("currentPrice").textContent = data.price ? `$${data.price.toFixed(2)}` : "-";
       el("currentFwdPe").textContent = data.fwdPe ? `${data.fwdPe.toFixed(1)}x` : "-";
       el("fwdEpsInput").value = data.fwdEps ? data.fwdEps.toFixed(2) : "";
-      el("epsSourceNote").textContent = data.fwdEps ? "Editable (from market data)" : "Enter custom Forward EPS";
+
+      const noteEl = el("epsSourceNote");
+      if (data.fwdEps) {
+        noteEl.textContent = data.epsLabel || "Editable (from market data)";
+        noteEl.className = data.epsIsFallback ? "metric-sub warn" : "metric-sub";
+      } else {
+        noteEl.textContent = "Enter custom Next Year EPS";
+        noteEl.className = "metric-sub warn";
+      }
 
       el("peerFwdPe").textContent = `${state.peerPe.toFixed(1)}x`;
       el("peerMethodNote").textContent = data.methodNote || "Sector benchmark";
@@ -662,7 +757,9 @@
       if (e.key === "Enter") evaluateStock(false);
     });
     el("fwdEpsInput").addEventListener("input", () => {
-      el("epsSourceNote").textContent = "Custom manual EPS";
+      const noteEl = el("epsSourceNote");
+      noteEl.textContent = "Custom manual EPS";
+      noteEl.className = "metric-sub";
       updateValuation();
     });
     el("multipleSlider").addEventListener("input", updateValuation);
