@@ -38,7 +38,11 @@
       gap: 0.5rem;
     }
     h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
-    .badges { display: flex; gap: 0.4rem; align-items: center; }
+    .badges {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+    }
     .badge {
       font-size: 0.72rem;
       padding: 0.22rem 0.6rem;
@@ -150,28 +154,16 @@
       height: 44px;
     }
 
-    .quick-row {
+    .examples-row {
       display: flex;
       align-items: center;
-      gap: 0.35rem;
+      gap: 0.4rem;
       margin-bottom: 0.65rem;
       overflow-x: auto;
       scrollbar-width: none;
     }
-    .quick-row::-webkit-scrollbar { display: none; }
-    .quick-label { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
-    .quick-chip {
-      font-size: 0.72rem;
-      padding: 0.2rem 0.55rem;
-      min-height: 26px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .quick-chip:hover { color: var(--accent); border-color: var(--accent); background: var(--surface); }
+    .examples-row::-webkit-scrollbar { display: none; }
+    .examples-label { font-size: 0.74rem; color: var(--muted); white-space: nowrap; font-weight: 600; }
 
     .status-bar {
       font-size: 0.76rem;
@@ -312,7 +304,7 @@
     <header>
       <h1>12M Stock Valuator</h1>
       <div class="badges">
-        <span class="badge" id="currencyBadge">USD</span>
+        <span class="badge cad" id="currencyBadge">CAD</span>
         <span class="badge" id="providerBadge">Alpha Vantage</span>
       </div>
     </header>
@@ -320,7 +312,7 @@
     <details class="api-panel">
       <summary>API Keys (Stored Locally in Browser)</summary>
       <p class="api-desc">
-        All four keys are pre-loaded. Canadian TSX/TSXV stocks use <strong>.TRT</strong> / <strong>.TRV</strong> on Alpha Vantage (and auto-translate <code>.TO</code> / <code>.V</code> if typed).
+        All four keys are pre-loaded. Canadian TSX/TSXV stocks use <strong>.TRT</strong> / <strong>.TRV</strong> on Alpha Vantage via TIME_SERIES_DAILY (and auto-translate .TO / .V if typed).
       </p>
       <div class="api-grid">
         <div class="field">
@@ -328,11 +320,11 @@
           <input type="text" id="avKey" value="ETC5ILM82TVY22KU" />
         </div>
         <div class="field">
-          <label for="tdKey">2. Twelve Data API Key (800 req/day)</label>
+          <label for="tdKey">2. Twelve Data API Key (US Quotes - 800 req/day)</label>
           <input type="text" id="tdKey" value="596fa882df7a4387b30f745ba56ad264" />
         </div>
         <div class="field">
-          <label for="fhKey">3. Finnhub API Key (US Quotes &amp; Peers)</label>
+          <label for="fhKey">3. Finnhub API Key (US Quotes & Peers)</label>
           <input type="text" id="fhKey" value="dc9odehr01qrej0rsf30dc9odehr01qrej0rsf3g" />
         </div>
         <div class="field">
@@ -352,13 +344,13 @@
       <button type="button" class="secondary" id="refreshBtn" title="Refresh Live" aria-label="Refresh Live">↻</button>
     </div>
 
-    <div class="quick-row">
-      <span class="quick-label">TSX (.TRT):</span>
-      <button type="button" class="quick-chip" data-sym="T.TRT">T.TRT</button>
-      <button type="button" class="quick-chip" data-sym="RY.TRT">RY.TRT</button>
-      <button type="button" class="quick-chip" data-sym="SHOP.TRT">SHOP.TRT</button>
-      <button type="button" class="quick-chip" data-sym="ENB.TRT">ENB.TRT</button>
-      <button type="button" class="quick-chip" data-sym="CNR.TRT">CNR.TRT</button>
+    <div class="examples-row">
+      <span class="examples-label">TSX (.TRT):</span>
+      <button type="button" class="peer-chip example-chip" data-sym="T.TRT">T.TRT</button>
+      <button type="button" class="peer-chip example-chip" data-sym="RY.TRT">RY.TRT</button>
+      <button type="button" class="peer-chip example-chip" data-sym="SHOP.TRT">SHOP.TRT</button>
+      <button type="button" class="peer-chip example-chip" data-sym="ENB.TRT">ENB.TRT</button>
+      <button type="button" class="peer-chip example-chip" data-sym="CNR.TRT">CNR.TRT</button>
     </div>
 
     <div class="status-bar" id="statusBar"></div>
@@ -374,7 +366,7 @@
 
     <div class="metrics-grid">
       <div class="metric-card">
-        <div class="metric-label">Current Price (<span id="priceCurrencyLabel">CAD</span>)</div>
+        <div class="metric-label">Current Price (<span id="priceCurrLabel">CAD</span>)</div>
         <div class="metric-value" id="currentPrice">-</div>
       </div>
       <div class="metric-card">
@@ -393,7 +385,7 @@
       <div class="metric-card">
         <div class="metric-label">Peer Historical Fwd P/E</div>
         <div class="metric-value" id="peerFwdPe">-</div>
-        <div class="metric-sub" id="peerMethodNote">Sector &amp; peer blend</div>
+        <div class="metric-sub" id="peerMethodNote">Sector & peer blend</div>
       </div>
       <div class="metric-card full-span">
         <div class="metric-label">Wall Street Consensus Target</div>
@@ -431,39 +423,40 @@
       fmp: "K8Mt6D5GMju7ewmwKBMC9Wj7LjmtORxi"
     };
 
-    const TSX_META_MAP = {
-      "T.TRT": { name: "TELUS Corporation", sector: "Telecom", industry: "Telecom", peers: ["BCE.TRT", "RCI-B.TRT", "QBR-B.TRT"] },
-      "BCE.TRT": { name: "BCE Inc.", sector: "Telecom", industry: "Telecom", peers: ["T.TRT", "RCI-B.TRT", "QBR-B.TRT"] },
-      "RCI-B.TRT": { name: "Rogers Communications Inc.", sector: "Telecom", industry: "Telecom", peers: ["BCE.TRT", "T.TRT", "QBR-B.TRT"] },
-      "RY.TRT": { name: "Royal Bank of Canada", sector: "Financials", industry: "Banks", peers: ["TD.TRT", "BMO.TRT", "BNS.TRT", "CM.TRT"] },
-      "TD.TRT": { name: "Toronto-Dominion Bank", sector: "Financials", industry: "Banks", peers: ["RY.TRT", "BMO.TRT", "BNS.TRT", "CM.TRT"] },
-      "BMO.TRT": { name: "Bank of Montreal", sector: "Financials", industry: "Banks", peers: ["RY.TRT", "TD.TRT", "BNS.TRT", "CM.TRT"] },
-      "BNS.TRT": { name: "Bank of Nova Scotia", sector: "Financials", industry: "Banks", peers: ["RY.TRT", "TD.TRT", "BMO.TRT", "CM.TRT"] },
-      "CM.TRT": { name: "Canadian Imperial Bank of Commerce", sector: "Financials", industry: "Banks", peers: ["RY.TRT", "TD.TRT", "BMO.TRT", "BNS.TRT"] },
-      "SHOP.TRT": { name: "Shopify Inc.", sector: "Technology", industry: "Software", peers: ["CSU.TRT", "OTEX.TRT", "DSG.TRT", "LSPD.TRT"] },
-      "CSU.TRT": { name: "Constellation Software Inc.", sector: "Technology", industry: "Software", peers: ["SHOP.TRT", "OTEX.TRT", "DSG.TRT", "TOI.TRV"] },
-      "ENB.TRT": { name: "Enbridge Inc.", sector: "Energy", industry: "Oil & Gas Midstream", peers: ["TRP.TRT", "PPL.TRT", "CNQ.TRT", "SU.TRT"] },
-      "TRP.TRT": { name: "TC Energy Corporation", sector: "Energy", industry: "Oil & Gas Midstream", peers: ["ENB.TRT", "PPL.TRT", "CNQ.TRT", "SU.TRT"] },
-      "CNQ.TRT": { name: "Canadian Natural Resources", sector: "Energy", industry: "Oil & Gas", peers: ["SU.TRT", "IMO.TRT", "CVE.TRT", "ENB.TRT"] },
-      "SU.TRT": { name: "Suncor Energy Inc.", sector: "Energy", industry: "Oil & Gas", peers: ["CNQ.TRT", "IMO.TRT", "CVE.TRT", "ENB.TRT"] },
-      "CNR.TRT": { name: "Canadian National Railway", sector: "Industrials", industry: "Railroads", peers: ["CP.TRT", "WCN.TRT", "TFII.TRT"] },
-      "CP.TRT": { name: "Canadian Pacific Kansas City", sector: "Industrials", industry: "Railroads", peers: ["CNR.TRT", "WCN.TRT", "TFII.TRT"] },
-      "ATD.TRT": { name: "Alimentation Couche-Tard", sector: "Consumer Staples", industry: "Retail", peers: ["DOL.TRT", "L.TRT", "MRU.TRT", "WN.TRT"] },
-      "DOL.TRT": { name: "Dollarama Inc.", sector: "Consumer Discretionary", industry: "Retail", peers: ["ATD.TRT", "CTC-A.TRT", "L.TRT"] },
-      "BN.TRT": { name: "Brookfield Corporation", sector: "Financials", industry: "Asset Management", peers: ["BAM.TRT", "POW.TRT", "MFC.TRT", "SLF.TRT"] },
-      "MFC.TRT": { name: "Manulife Financial Corp.", sector: "Financials", industry: "Insurance", peers: ["SLF.TRT", "GWO.TRT", "IFC.TRT", "BN.TRT"] }
+    const TSX_META = {
+      "T.TRT": { name: "TELUS Corporation", sector: "Telecom", peers: ["BCE.TRT", "RCI-B.TRT", "QBR-B.TRT"], usSym: "TU" },
+      "BCE.TRT": { name: "BCE Inc.", sector: "Telecom", peers: ["T.TRT", "RCI-B.TRT", "QBR-B.TRT"], usSym: "BCE" },
+      "RCI-B.TRT": { name: "Rogers Communications", sector: "Telecom", peers: ["T.TRT", "BCE.TRT", "QBR-B.TRT"], usSym: "RCI" },
+      "RY.TRT": { name: "Royal Bank of Canada", sector: "Financials", peers: ["TD.TRT", "BMO.TRT", "BNS.TRT", "CM.TRT"], usSym: "RY" },
+      "TD.TRT": { name: "Toronto-Dominion Bank", sector: "Financials", peers: ["RY.TRT", "BMO.TRT", "BNS.TRT", "CM.TRT"], usSym: "TD" },
+      "BMO.TRT": { name: "Bank of Montreal", sector: "Financials", peers: ["RY.TRT", "TD.TRT", "BNS.TRT", "CM.TRT"], usSym: "BMO" },
+      "BNS.TRT": { name: "Bank of Nova Scotia", sector: "Financials", peers: ["RY.TRT", "TD.TRT", "BMO.TRT", "CM.TRT"], usSym: "BNS" },
+      "CM.TRT": { name: "CIBC", sector: "Financials", peers: ["RY.TRT", "TD.TRT", "BMO.TRT", "BNS.TRT"], usSym: "CM" },
+      "SHOP.TRT": { name: "Shopify Inc.", sector: "Technology", peers: ["CSU.TRT", "OTEX.TRT", "LSPD.TRT", "DCBO.TRT"], usSym: "SHOP" },
+      "CSU.TRT": { name: "Constellation Software", sector: "Technology", peers: ["SHOP.TRT", "OTEX.TRT", "DSG.TRT"], usSym: null },
+      "ENB.TRT": { name: "Enbridge Inc.", sector: "Energy", peers: ["TRP.TRT", "CNQ.TRT", "SU.TRT", "PPL.TRT"], usSym: "ENB" },
+      "TRP.TRT": { name: "TC Energy Corp.", sector: "Energy", peers: ["ENB.TRT", "PPL.TRT", "CNQ.TRT"], usSym: "TRP" },
+      "CNQ.TRT": { name: "Canadian Natural Resources", sector: "Energy", peers: ["SU.TRT", "IMO.TRT", "CVE.TRT", "ENB.TRT"], usSym: "CNQ" },
+      "SU.TRT": { name: "Suncor Energy Inc.", sector: "Energy", peers: ["CNQ.TRT", "IMO.TRT", "CVE.TRT"], usSym: "SU" },
+      "CNR.TRT": { name: "Canadian National Railway", sector: "Industrials", peers: ["CP.TRT", "TFII.TRT", "WCN.TRT"], usSym: "CNI" },
+      "CP.TRT": { name: "Canadian Pacific Kansas City", sector: "Industrials", peers: ["CNR.TRT", "TFII.TRT", "WCN.TRT"], usSym: "CP" },
+      "ATD.TRT": { name: "Alimentation Couche-Tard", sector: "Consumer Staples", peers: ["L.TRT", "DOL.TRT", "MRU.TRT"], usSym: null },
+      "DOL.TRT": { name: "Dollarama Inc.", sector: "Consumer Discretionary", peers: ["ATD.TRT", "L.TRT", "CTC-A.TRT"], usSym: null },
+      "L.TRT": { name: "Loblaw Companies", sector: "Consumer Staples", peers: ["MRU.TRT", "EMP-A.TRT", "ATD.TRT"], usSym: null },
+      "BN.TRT": { name: "Brookfield Corporation", sector: "Financials", peers: ["BAM.TRT", "BIP-UN.TRT", "POW.TRT"], usSym: "BN" },
+      "CSU.TRT": { name: "Constellation Software", sector: "Technology", peers: ["SHOP.TRT", "OTEX.TRT", "DSG.TRT"], usSym: null }
     };
 
     const SECTOR_BENCHMARKS = [
       { keys: ["utility", "utilities", "electric", "water", "gas"], pe: 16.5, label: "Utilities" },
       { keys: ["telecom", "communication", "wireless", "media", "broadcasting"], pe: 13.5, label: "Telecoms & Comm." },
-      { keys: ["financial", "bank", "insurance", "capital markets", "credit", "asset management"], pe: 13.5, label: "Financials" },
+      { keys: ["financial", "bank", "insurance", "capital markets", "credit"], pe: 13.5, label: "Financials" },
       { keys: ["consumer defensive", "consumer staples", "food", "beverage", "household", "tobacco"], pe: 20.5, label: "Consumer Staples" },
       { keys: ["consumer cyclical", "consumer discretionary", "retail", "gaming", "gambling", "hospitality", "apparel", "auto"], pe: 19.5, label: "Consumer Discretionary" },
       { keys: ["technology", "software", "semiconductor", "it services", "hardware"], pe: 26.5, label: "Technology" },
       { keys: ["healthcare", "biotech", "pharmaceutical", "medical"], pe: 18.5, label: "Healthcare" },
-      { keys: ["industrial", "aerospace", "defense", "machinery", "transportation", "railroad"], pe: 19.0, label: "Industrials" },
-      { keys: ["energy", "oil", "gas & consumable", "midstream"], pe: 12.0, label: "Energy" },
+      { keys: ["industrial", "aerospace", "defense", "machinery", "transportation"], pe: 19.0, label: "Industrials" },
+      { keys: ["energy", "oil", "gas & consumable"], pe: 12.0, label: "Energy" },
       { keys: ["real estate", "reit"], pe: 17.5, label: "Real Estate" },
       { keys: ["basic materials", "materials", "chemicals", "mining", "metals"], pe: 15.5, label: "Materials" }
     ];
@@ -485,10 +478,10 @@
       const savedFh = localStorage.getItem("sv_fh_key");
       const savedFmp = localStorage.getItem("sv_fmp_key");
 
-      el("avKey").value = (savedAv && savedAv.trim().length > 5) ? savedAv.trim() : DEFAULT_KEYS.av;
-      el("tdKey").value = (savedTd && savedTd.trim().length > 5) ? savedTd.trim() : DEFAULT_KEYS.td;
-      el("fhKey").value = (savedFh && savedFh.trim().length > 5) ? savedFh.trim() : DEFAULT_KEYS.fh;
-      el("fmpKey").value = (savedFmp && savedFmp.trim().length > 5) ? savedFmp.trim() : DEFAULT_KEYS.fmp;
+      el("avKey").value = (savedAv && savedAv.trim().length > 4) ? savedAv.trim() : DEFAULT_KEYS.av;
+      el("tdKey").value = (savedTd && savedTd.trim().length > 4) ? savedTd.trim() : DEFAULT_KEYS.td;
+      el("fhKey").value = (savedFh && savedFh.trim().length > 4) ? savedFh.trim() : DEFAULT_KEYS.fh;
+      el("fmpKey").value = (savedFmp && savedFmp.trim().length > 4) ? savedFmp.trim() : DEFAULT_KEYS.fmp;
     }
 
     function getKeys() {
@@ -497,23 +490,20 @@
       const fh = el("fhKey").value.trim();
       const fmp = el("fmpKey").value.trim();
       return {
-        av: av.length > 5 ? av : DEFAULT_KEYS.av,
-        td: td.length > 5 ? td : DEFAULT_KEYS.td,
-        fh: fh.length > 5 ? fh : DEFAULT_KEYS.fh,
-        fmp: fmp.length > 5 ? fmp : DEFAULT_KEYS.fmp
+        av: av.length > 4 ? av : DEFAULT_KEYS.av,
+        td: td.length > 4 ? td : DEFAULT_KEYS.td,
+        fh: fh.length > 4 ? fh : DEFAULT_KEYS.fh,
+        fmp: fmp.length > 4 ? fmp : DEFAULT_KEYS.fmp
       };
     }
 
     el("saveKeysBtn").addEventListener("click", () => {
       const keys = getKeys();
-      el("avKey").value = keys.av;
-      el("tdKey").value = keys.td;
-      el("fhKey").value = keys.fh;
-      el("fmpKey").value = keys.fmp;
       localStorage.setItem("sv_av_key", keys.av);
       localStorage.setItem("sv_td_key", keys.td);
       localStorage.setItem("sv_fh_key", keys.fh);
       localStorage.setItem("sv_fmp_key", keys.fmp);
+      loadKeys();
       setStatus("All 4 API keys saved locally.", false);
     });
 
@@ -534,16 +524,17 @@
 
     function normalizeTicker(raw) {
       let t = raw.trim().toUpperCase();
-      if (t.endsWith(":TSX") || t.endsWith(".TO")) t = t.replace(/(:TSX|\.TO)$/, ".TRT");
-      if (t.endsWith(":TSXV") || t.endsWith(".V")) t = t.replace(/(:TSXV|\.V)$/, ".TRV");
+      if (t.endsWith(":TSX")) t = t.replace(":TSX", ".TRT");
+      if (t.endsWith(".TO")) t = t.replace(/\.TO$/, ".TRT");
+      if (t.endsWith(".V")) t = t.replace(/\.V$/, ".TRV");
       return t;
     }
 
     function isCanadianTicker(ticker) {
-      return /\.(TRT|TRV|CN|NE)$/i.test(ticker);
+      return ticker.endsWith(".TRT") || ticker.endsWith(".TRV") || ticker.endsWith(".CN");
     }
 
-    function toYahooSymbol(ticker) {
+    function toYahooTicker(ticker) {
       if (ticker.endsWith(".TRT")) return ticker.replace(/\.TRT$/, ".TO");
       if (ticker.endsWith(".TRV")) return ticker.replace(/\.TRV$/, ".V");
       return ticker;
@@ -566,183 +557,182 @@
       return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     }
 
-    async function fetchJson(url, options = {}, timeoutMs = 6000) {
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 5500) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const id = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const res = await fetch(url, { ...options, signal: controller.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
+        return res;
       } finally {
-        clearTimeout(timer);
+        clearTimeout(id);
       }
     }
 
-    async function fetchText(url, timeoutMs = 5500) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { signal: controller.signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.text();
-      } finally {
-        clearTimeout(timer);
-      }
+    async function fetchJson(url, options = {}, timeoutMs = 5500) {
+      const res = await fetchWithTimeout(url, options, timeoutMs);
+      return res.json();
     }
 
-    // 1. Alpha Vantage (Uses .TRT / .TRV natively for Canadian stocks)
+    async function fetchText(url, options = {}, timeoutMs = 5500) {
+      const res = await fetchWithTimeout(url, options, timeoutMs);
+      return res.text();
+    }
+
+    // --- ALPHA VANTAGE (.TRT / .TRV via TIME_SERIES_DAILY, US via GLOBAL_QUOTE + OVERVIEW) ---
     async function fetchAlphaVantage(ticker, key) {
       const isCan = isCanadianTicker(ticker);
-      const quoteRes = await fetchJson(
-        `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(ticker)}&apikey=${key}`,
-        {},
-        6500
-      );
+      const meta = TSX_META[ticker] || {};
+
+      if (isCan) {
+        // Single request to TIME_SERIES_DAILY avoids 1 req/sec burst limit & returns .TRT/.TRV quotes
+        const tsRes = await fetchJson(
+          `https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${encodeURIComponent(ticker)}&outputsize=compact&apikey=${key}`,
+          {},
+          6500
+        );
+        if (tsRes.Note || tsRes.Information) {
+          throw new Error(tsRes.Note || tsRes.Information);
+        }
+        const series = tsRes["Time Series (Daily)"];
+        if (!series || typeof series !== "object") {
+          throw new Error("No TIME_SERIES_DAILY data for " + ticker);
+        }
+        const dates = Object.keys(series).sort().reverse();
+        if (!dates.length) throw new Error("Empty series");
+        const latestBar = series[dates[0]];
+        const price = parseFloat(latestBar["4. close"]);
+        if (!price || isNaN(price)) throw new Error("Invalid close price");
+
+        return {
+          provider: "Alpha Vantage (.TRT)",
+          name: meta.name || ticker,
+          sector: meta.sector || "",
+          industry: "",
+          price,
+          fwdPe: null,
+          fwdEps: null,
+          consensus: null,
+          currency: "CAD",
+          peers: meta.peers || []
+        };
+      }
+
+      // US Stock: GLOBAL_QUOTE + OVERVIEW
+      const [quoteRes, overviewRes] = await Promise.all([
+        fetchJson(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(ticker)}&apikey=${key}`),
+        fetchJson(`https://www.alphavantage.co/query?function=OVERVIEW&symbol=${encodeURIComponent(ticker)}&apikey=${key}`).catch(() => ({}))
+      ]);
       if (quoteRes.Note || quoteRes.Information) {
-        throw new Error("Alpha Vantage rate limit");
+        throw new Error(quoteRes.Note || quoteRes.Information);
       }
       const gq = quoteRes["Global Quote"] || {};
       const price = parseFloat(gq["05. price"]);
-      if (!price || isNaN(price)) throw new Error("No quote on Alpha Vantage");
+      if (!price || isNaN(price)) throw new Error("No quote from Alpha Vantage");
 
-      let overviewRes = {};
-      if (!isCan) {
-        overviewRes = await fetchJson(
-          `https://www.alphavantage.co/query?function=OVERVIEW&symbol=${encodeURIComponent(ticker)}&apikey=${key}`,
-          {},
-          5500
-        ).catch(() => ({}));
-      }
-
-      const meta = TSX_META_MAP[ticker] || {};
       const fwdPe = parseFloat(overviewRes.ForwardPE);
       const eps = parseFloat(overviewRes.EPS);
       const target = parseFloat(overviewRes.AnalystTargetPrice);
 
       return {
         provider: "Alpha Vantage",
-        currency: isCan ? "CAD" : "USD",
-        name: overviewRes.Name || meta.name || ticker,
-        sector: overviewRes.Sector || meta.sector || "",
-        industry: overviewRes.Industry || meta.industry || "",
+        name: overviewRes.Name || ticker,
+        sector: overviewRes.Sector || "",
+        industry: overviewRes.Industry || "",
         price,
         fwdPe: fwdPe > 0 ? fwdPe : null,
         fwdEps: (price && fwdPe > 0) ? price / fwdPe : (eps > 0 ? eps : null),
         consensus: target > 0 ? target : null,
-        presetPeers: meta.peers || []
+        currency: "USD"
       };
     }
 
-    // 2. TMX Money GraphQL (Backup for .TRT / .TRV)
-    async function fetchTmxGraphql(trtTicker) {
-      const cleanTmx = trtTicker.replace(/\.(TRT|TRV)$/i, "").replace("-", ".");
-      const payload = {
-        operationName: "getQuoteBySymbol",
-        variables: { symbol: cleanTmx, locale: "en" },
-        query: "query getQuoteBySymbol($symbol: String, $locale: String) { getQuoteBySymbol(symbol: $symbol, locale: $locale) { symbol name price peRatio eps sector industry } }"
-      };
-      const targetUrl = "https://app-money.tmx.com/graphql";
-      const proxies = [
-        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
-      ];
-      const data = await Promise.any(
-        proxies.map((pUrl) =>
-          fetchJson(pUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          }, 5000).then((res) => {
-            const q = res?.data?.getQuoteBySymbol;
-            if (!q || !q.price || q.price <= 0) throw new Error("Empty TMX");
-            return q;
-          })
-        )
-      );
+    // --- YAHOO CHART FALLBACK (Via AllOrigins & CodeTabs) ---
+    async function fetchYahooChart(ticker) {
+      const ySym = toYahooTicker(ticker);
+      const isCan = isCanadianTicker(ticker);
+      const meta = TSX_META[ticker] || {};
+      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ySym)}?interval=1d&range=1d`;
 
-      const meta = TSX_META_MAP[trtTicker] || {};
-      const pe = parseFloat(data.peRatio);
-      const eps = parseFloat(data.eps);
-
-      return {
-        provider: "TMX Money",
-        currency: "CAD",
-        name: data.name || meta.name || trtTicker,
-        sector: data.sector || meta.sector || "",
-        industry: data.industry || meta.industry || "",
-        price: parseFloat(data.price),
-        fwdPe: pe > 0 ? pe : null,
-        fwdEps: (data.price && pe > 0) ? parseFloat(data.price) / pe : (eps > 0 ? eps : null),
-        consensus: null,
-        presetPeers: meta.peers || []
+      const parseChart = (data) => {
+        const m = data?.chart?.result?.[0]?.meta;
+        if (!m || !m.regularMarketPrice) throw new Error("Empty Yahoo chart");
+        return {
+          provider: "Yahoo Finance",
+          name: meta.name || m.longName || m.shortName || ticker,
+          sector: meta.sector || "",
+          industry: "",
+          price: m.regularMarketPrice,
+          fwdPe: null,
+          fwdEps: null,
+          consensus: null,
+          currency: m.currency || (isCan ? "CAD" : "USD"),
+          peers: meta.peers || []
+        };
       };
+
+      return Promise.any([
+        fetchJson(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, {}, 5500)
+          .then((w) => parseChart(JSON.parse(w.contents))),
+        fetchJson(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, {}, 5500)
+          .then((d) => parseChart(d))
+      ]);
     }
 
-    // 3. Yahoo v8 Chart (Translates .TRT -> .TO under the hood as backup)
-    async function fetchYahooChart(trtTicker) {
-      const yahooSym = toYahooSymbol(trtTicker);
-      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`;
-      const proxies = [
-        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
-      ];
+    // --- STOOQ FALLBACK (Supports .TO via proxy) ---
+    async function fetchStooqCanadian(ticker) {
+      if (!isCanadianTicker(ticker)) throw new Error("Not Canadian");
+      const meta = TSX_META[ticker] || {};
+      const stooqSym = toYahooTicker(ticker).toLowerCase();
+      const targetUrl = `https://stooq.com/q/l/?s=${encodeURIComponent(stooqSym)}&f=sd2t2ohlcv&h&e=csv`;
 
-      const json = await Promise.any(
-        proxies.map((pUrl) =>
-          fetchJson(pUrl, {}, 5000).then((res) => {
-            const meta = res?.chart?.result?.[0]?.meta;
-            if (!meta || !meta.regularMarketPrice) throw new Error("No Yahoo price");
-            return meta;
-          })
-        )
-      );
+      const csv = await fetchText(`https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`, {}, 5500);
+      const lines = csv.trim().split("
+");
+      if (lines.length < 2) throw new Error("No Stooq rows");
+      const cols = lines[1].split(",");
+      const close = parseFloat(cols[6]);
+      if (!close || isNaN(close)) throw new Error("No Stooq close");
 
-      const preset = TSX_META_MAP[trtTicker] || {};
       return {
-        provider: "Yahoo Finance",
-        currency: json.currency || (isCanadianTicker(trtTicker) ? "CAD" : "USD"),
-        name: json.longName || json.shortName || preset.name || trtTicker,
-        sector: preset.sector || "",
-        industry: preset.industry || "",
-        price: parseFloat(json.regularMarketPrice),
+        provider: "Stooq TSX",
+        name: meta.name || ticker,
+        sector: meta.sector || "",
+        industry: "",
+        price: close,
         fwdPe: null,
         fwdEps: null,
         consensus: null,
-        presetPeers: preset.peers || []
+        currency: "CAD",
+        peers: meta.peers || []
       };
     }
 
-    // 4. Twelve Data (US)
-    async function fetchTwelveData(ticker, key) {
-      const quote = await fetchJson(
-        `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(ticker)}&apikey=${key}`,
-        {},
-        4500
-      );
+    // --- US PROVIDERS ---
+    async function fetchTwelveDataUS(ticker, key) {
+      if (isCanadianTicker(ticker)) throw new Error("Skip TD for TSX");
+      const quote = await fetchJson(`https://api.twelvedata.com/quote?symbol=${encodeURIComponent(ticker)}&apikey=${key}`, {}, 4000);
       if (!quote || quote.code || !quote.close) throw new Error("No Twelve Data quote");
-      const price = parseFloat(quote.close);
-      if (!price || isNaN(price)) throw new Error("Invalid price");
-
       return {
         provider: "Twelve Data",
-        currency: quote.currency || "USD",
         name: quote.name || ticker,
         sector: "",
         industry: "",
-        price,
+        price: parseFloat(quote.close),
         fwdPe: null,
         fwdEps: null,
-        consensus: null
+        consensus: null,
+        currency: quote.currency || "USD"
       };
     }
 
-    // 5. Finnhub (US)
-    async function fetchFinnhub(ticker, key) {
+    async function fetchFinnhubUS(ticker, key) {
+      if (isCanadianTicker(ticker)) throw new Error("Skip Finnhub for TSX");
       const [quote, profile, metric, target] = await Promise.all([
-        fetchJson(`https://finnhub.io/api/v1/quote?symbol=${ticker}&token=${key}`, {}, 4500),
-        fetchJson(`https://finnhub.io/api/v1/stock/profile2?symbol=${ticker}&token=${key}`, {}, 4500),
-        fetchJson(`https://finnhub.io/api/v1/stock/metric?symbol=${ticker}&metric=all&token=${key}`, {}, 4500),
-        fetchJson(`https://finnhub.io/api/v1/stock/price-target?symbol=${ticker}&token=${key}`, {}, 4500).catch(() => ({}))
+        fetchJson(`https://finnhub.io/api/v1/quote?symbol=${ticker}&token=${key}`),
+        fetchJson(`https://finnhub.io/api/v1/stock/profile2?symbol=${ticker}&token=${key}`),
+        fetchJson(`https://finnhub.io/api/v1/stock/metric?symbol=${ticker}&metric=all&token=${key}`),
+        fetchJson(`https://finnhub.io/api/v1/stock/price-target?symbol=${ticker}&token=${key}`).catch(() => ({}))
       ]);
       if (!quote || !quote.c || quote.c <= 0) throw new Error("No quote from Finnhub");
 
@@ -753,22 +743,22 @@
 
       return {
         provider: "Finnhub",
-        currency: profile.currency || "USD",
         name: profile.name || ticker,
         sector: profile.finnhubIndustry || "",
         industry: profile.finnhubIndustry || "",
         price: quote.c,
         fwdPe: fwdPe > 0 ? fwdPe : null,
         fwdEps: (quote.c && fwdPe > 0) ? quote.c / fwdPe : (eps > 0 ? eps : null),
-        consensus: targetVal
+        consensus: targetVal,
+        currency: profile.currency || "USD"
       };
     }
 
-    // 6. FMP (US)
-    async function fetchFmp(ticker, key) {
+    async function fetchFmpUS(ticker, key) {
+      if (isCanadianTicker(ticker)) throw new Error("Skip FMP for TSX");
       const [profileArr, ratiosArr] = await Promise.all([
-        fetchJson(`https://financialmodelingprep.com/api/v3/profile/${ticker}?apikey=${key}`, {}, 4500),
-        fetchJson(`https://financialmodelingprep.com/api/v3/ratios-ttm/${ticker}?apikey=${key}`, {}, 4500).catch(() => [])
+        fetchJson(`https://financialmodelingprep.com/api/v3/profile/${ticker}?apikey=${key}`),
+        fetchJson(`https://financialmodelingprep.com/api/v3/ratios-ttm/${ticker}?apikey=${key}`).catch(() => [])
       ]);
       const p = Array.isArray(profileArr) ? profileArr[0] : null;
       if (!p || !p.price) throw new Error("No data from FMP");
@@ -777,72 +767,81 @@
 
       return {
         provider: "FMP",
-        currency: p.currency || "USD",
         name: p.companyName || ticker,
         sector: p.sector || "",
         industry: p.industry || "",
         price: p.price,
         fwdPe: pe > 0 ? pe : null,
         fwdEps: (p.price && pe > 0) ? p.price / pe : null,
-        consensus: null
+        consensus: null,
+        currency: p.currency || "USD"
       };
     }
 
-    async function fetchConsensusFallback(ticker, keys) {
-      if (isCanadianTicker(ticker)) return null;
-      try {
-        const fhTarget = await fetchJson(`https://finnhub.io/api/v1/stock/price-target?symbol=${ticker}&token=${keys.fh}`, {}, 4000);
-        if (fhTarget && fhTarget.targetMean > 0) return fhTarget.targetMean;
-        if (fhTarget && fhTarget.targetMedian > 0) return fhTarget.targetMedian;
-      } catch (_) {}
+    async function enrichWithFinnhub(data, ticker, keys) {
+      const meta = TSX_META[ticker] || {};
+      const usLookup = isCanadianTicker(ticker) ? meta.usSym : ticker;
+      if (!usLookup) return data;
 
       try {
-        const fmpSummary = await fetchJson(`https://financialmodelingprep.com/api/v4/price-target-summary?symbol=${ticker}&apikey=${keys.fmp}`, {}, 4000);
-        if (Array.isArray(fmpSummary) && fmpSummary[0]) {
-          const val = parseFloat(fmpSummary[0].lastQuarterAvgPriceTarget || fmpSummary[0].lastYearAvgPriceTarget);
-          if (val > 0) return val;
+        const [profile, metric, target] = await Promise.all([
+          fetchJson(`https://finnhub.io/api/v1/stock/profile2?symbol=${usLookup}&token=${keys.fh}`, {}, 3500).catch(() => ({})),
+          fetchJson(`https://finnhub.io/api/v1/stock/metric?symbol=${usLookup}&metric=all&token=${keys.fh}`, {}, 3500).catch(() => ({})),
+          fetchJson(`https://finnhub.io/api/v1/stock/price-target?symbol=${usLookup}&token=${keys.fh}`, {}, 3500).catch(() => ({}))
+        ]);
+
+        if ((!data.name || data.name === ticker) && profile.name) {
+          data.name = profile.name;
+        }
+        if (!data.sector && profile.finnhubIndustry) {
+          data.sector = profile.finnhubIndustry;
+        }
+
+        const m = (metric && metric.metric) || {};
+        const fwdPe = parseFloat(m.forwardPE || m.peNormalizedAnnual || m.peTTM);
+        if (!data.fwdPe && fwdPe > 0) {
+          data.fwdPe = fwdPe;
+          if (data.price > 0) {
+            data.fwdEps = data.price / fwdPe;
+          }
+        }
+        if (!data.consensus && !isCanadianTicker(ticker) && target) {
+          const tVal = target.targetMean > 0 ? target.targetMean : (target.targetMedian > 0 ? target.targetMedian : null);
+          if (tVal) data.consensus = tVal;
         }
       } catch (_) {}
-
-      return null;
+      return data;
     }
 
-    async function discoverPeersAndPe(ticker, sector, industry, keys, presetPeers = []) {
-      const baseline = getSectorBaseline(sector, industry);
-      if (isCanadianTicker(ticker)) {
-        const peers = presetPeers.length ? presetPeers : (TSX_META_MAP[ticker]?.peers || []);
-        return {
-          peers,
-          peerPe: baseline.pe,
-          methodNote: `${baseline.label} benchmark`
-        };
-      }
+    async function discoverPeersAndPe(ticker, sector, industry, presetPeers, keys) {
+      let cleanPeers = Array.isArray(presetPeers) ? [...presetPeers] : [];
 
-      let rawPeers = [...presetPeers];
-      if (!rawPeers.length) {
+      if (!cleanPeers.length && !isCanadianTicker(ticker)) {
         try {
-          const fhPeers = await fetchJson(`https://finnhub.io/api/v1/stock/peers?symbol=${ticker}&token=${keys.fh}`, {}, 4000);
-          if (Array.isArray(fhPeers)) rawPeers = fhPeers;
+          const fhPeers = await fetchJson(`https://finnhub.io/api/v1/stock/peers?symbol=${ticker}&token=${keys.fh}`, {}, 3500);
+          if (Array.isArray(fhPeers)) {
+            cleanPeers = [...new Set(fhPeers)].filter((s) => s && s !== ticker).slice(0, 5);
+          }
         } catch (_) {}
       }
 
-      const cleanPeers = [...new Set(rawPeers)]
-        .filter((s) => s && s !== ticker)
-        .slice(0, 5);
-
       const peerPes = [];
-      await Promise.all(
-        cleanPeers.slice(0, 4).map(async (peerSym) => {
-          try {
-            const mRes = await fetchJson(`https://finnhub.io/api/v1/stock/metric?symbol=${peerSym}&metric=all&token=${keys.fh}`, {}, 4000);
-            const m = (mRes && mRes.metric) || {};
-            const val = parseFloat(m.forwardPE || m.peNormalizedAnnual || m.peTTM);
-            if (val > 2 && val < 120) peerPes.push(val);
-          } catch (_) {}
-        })
-      );
+      if (!isCanadianTicker(ticker)) {
+        await Promise.all(
+          cleanPeers.slice(0, 4).map(async (peerSym) => {
+            try {
+              const mRes = await fetchJson(`https://finnhub.io/api/v1/stock/metric?symbol=${peerSym}&metric=all&token=${keys.fh}`, {}, 3500);
+              const m = (mRes && mRes.metric) || {};
+              const val = parseFloat(m.forwardPE || m.peNormalizedAnnual || m.peTTM);
+              if (val > 2 && val < 120) peerPes.push(val);
+            } catch (_) {}
+          })
+        );
+      }
 
+      const baseline = getSectorBaseline(sector, industry);
       const livePeerMed = median(peerPes);
+
       let finalPeerPe = baseline.pe;
       let methodNote = `${baseline.label} avg`;
 
@@ -874,7 +873,7 @@
         chip.textContent = sym;
         chip.addEventListener("click", () => {
           el("tickerInput").value = sym;
-          evaluateStock(false);
+          evaluateStock(true);
         });
         container.appendChild(chip);
       });
@@ -912,13 +911,11 @@
     }
 
     async function evaluateStock(forceLive = false) {
-      const rawInput = el("tickerInput").value.trim();
-      if (!rawInput) return;
-
-      const ticker = normalizeTicker(rawInput);
+      const ticker = normalizeTicker(el("tickerInput").value);
+      if (!ticker) return;
       el("tickerInput").value = ticker;
 
-      const cacheKey = `sv_cache_v7_${ticker}`;
+      const cacheKey = `sv_cache_v11_${ticker}`;
       if (!forceLive) {
         const cached = sessionStorage.getItem(cacheKey);
         if (cached) {
@@ -928,72 +925,66 @@
         }
       }
 
-      setStatus(`Evaluating ${ticker}...`);
+      const isCan = isCanadianTicker(ticker);
+      setStatus(
+        isCan
+          ? `Fetching Canadian quote for ${ticker} (Alpha Vantage .TRT + backups)...`
+          : `Evaluating ${ticker}...`
+      );
+
       const keys = getKeys();
       let data = null;
+      let avErrorMsg = "";
 
-      if (isCanadianTicker(ticker)) {
-        // Primary: Alpha Vantage .TRT/.TRV, with fast parallel backup from TMX & Yahoo
+      if (isCan) {
         try {
           data = await fetchAlphaVantage(ticker, keys.av);
-        } catch (_) {
+        } catch (err) {
+          avErrorMsg = err.message || "";
           try {
             data = await Promise.any([
-              fetchTmxGraphql(ticker),
-              fetchYahooChart(ticker)
+              fetchYahooChart(ticker),
+              fetchStooqCanadian(ticker)
             ]);
-          } catch (canErr) {
-            setStatus(`Could not retrieve data for ${ticker}. Verify TSX symbol (e.g. T.TRT, RY.TRT).`, true);
+          } catch (_) {
+            const detail = avErrorMsg.includes("rate limit") || avErrorMsg.includes("25 requests")
+              ? "Alpha Vantage 25/day limit hit and backup proxies were blocked."
+              : `Could not retrieve data for ${ticker}. Verify TSX symbol (e.g. T.TRT, RY.TRT).`;
+            setStatus(detail, true);
             return;
           }
         }
       } else {
         try {
-          data = await fetchAlphaVantage(ticker, keys.av);
+          data = await fetchFinnhubUS(ticker, keys.fh);
         } catch (_) {
           try {
-            data = await fetchFinnhub(ticker, keys.fh);
+            data = await fetchTwelveDataUS(ticker, keys.td);
           } catch (_) {
             try {
-              data = await fetchTwelveData(ticker, keys.td);
+              data = await fetchAlphaVantage(ticker, keys.av);
             } catch (_) {
               try {
-                data = await fetchFmp(ticker, keys.fmp);
+                data = await fetchFmpUS(ticker, keys.fmp);
               } catch (_) {
-                // If bare symbol failed on US providers, auto-retry as .TRT
-                const trtAttempt = `${ticker}.TRT`;
-                try {
-                  data = await fetchAlphaVantage(trtAttempt, keys.av);
-                  el("tickerInput").value = trtAttempt;
-                } catch (_) {
-                  try {
-                    data = await Promise.any([fetchTmxGraphql(trtAttempt), fetchYahooChart(trtAttempt)]);
-                    el("tickerInput").value = trtAttempt;
-                  } catch (finalErr) {
-                    setStatus(`Could not retrieve data for ${ticker}. Try adding .TRT for TSX stocks.`, true);
-                    return;
-                  }
-                }
+                setStatus(`Could not retrieve data for ${ticker}. Check symbol or API limits.`, true);
+                return;
               }
             }
           }
         }
       }
 
-      const activeTicker = el("tickerInput").value;
-      const [peerInfo, fallbackConsensus] = await Promise.all([
-        discoverPeersAndPe(activeTicker, data.sector, data.industry, keys, data.presetPeers || []),
-        data.consensus ? Promise.resolve(data.consensus) : fetchConsensusFallback(activeTicker, keys)
-      ]);
+      data = await enrichWithFinnhub(data, ticker, keys);
+      const peerInfo = await discoverPeersAndPe(ticker, data.sector, data.industry, data.peers, keys);
 
-      data.consensus = fallbackConsensus;
       data.peers = peerInfo.peers;
       data.peerPe = peerInfo.peerPe;
       data.methodNote = peerInfo.methodNote;
 
-      sessionStorage.setItem(`sv_cache_v7_${activeTicker}`, JSON.stringify(data));
+      sessionStorage.setItem(cacheKey, JSON.stringify(data));
       applyData(data);
-      setStatus(`Updated ${activeTicker} (${data.currency}) via ${data.provider}.`);
+      setStatus(`Updated ${ticker} via ${data.provider}.`);
     }
 
     function applyData(data) {
@@ -1002,23 +993,23 @@
       state.fwdEps = data.fwdEps;
       state.peerPe = data.peerPe || 18.5;
       state.consensus = data.consensus;
-      state.currency = data.currency || "USD";
+      state.currency = data.currency || (isCanadianTicker(el("tickerInput").value) ? "CAD" : "USD");
 
-      const curBadge = el("currencyBadge");
-      curBadge.textContent = state.currency;
-      curBadge.className = state.currency === "CAD" ? "badge cad" : "badge";
-      el("priceCurrencyLabel").textContent = state.currency;
+      const currBadge = el("currencyBadge");
+      currBadge.textContent = state.currency;
+      currBadge.className = state.currency === "CAD" ? "badge cad" : "badge";
+      el("priceCurrLabel").textContent = state.currency;
 
       el("providerBadge").textContent = data.provider;
       el("companyName").textContent = data.name || "-";
       const sectorDisplay = [data.sector, data.industry && data.industry !== data.sector ? data.industry : ""]
         .filter(Boolean)
         .join(" • ");
-      el("sectorName").textContent = sectorDisplay || "Canadian / Equity";
+      el("sectorName").textContent = sectorDisplay || "Unknown";
 
       el("currentPrice").textContent = data.price ? `$${data.price.toFixed(2)}` : "-";
       el("fwdEpsInput").value = data.fwdEps ? data.fwdEps.toFixed(2) : "";
-      el("epsSourceNote").textContent = data.fwdEps ? "Editable (market est.)" : "Enter custom EPS";
+      el("epsSourceNote").textContent = data.fwdEps ? "Editable (implied est.)" : "Enter custom EPS";
 
       el("peerFwdPe").textContent = `${state.peerPe.toFixed(1)}x`;
       el("peerMethodNote").textContent = data.methodNote || "Sector benchmark";
@@ -1051,6 +1042,13 @@
       updateValuation();
     }
 
+    document.querySelectorAll(".example-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        el("tickerInput").value = btn.dataset.sym;
+        evaluateStock(true);
+      });
+    });
+
     el("evaluateBtn").addEventListener("click", () => evaluateStock(false));
     el("refreshBtn").addEventListener("click", () => evaluateStock(true));
     el("tickerInput").addEventListener("keydown", (e) => {
@@ -1066,15 +1064,8 @@
       updateValuation();
     });
 
-    document.querySelectorAll(".quick-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        el("tickerInput").value = chip.dataset.sym;
-        evaluateStock(false);
-      });
-    });
-
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker.register("./sw.js").then((reg) => reg.update()).catch(() => {});
     }
 
     loadKeys();
