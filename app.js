@@ -103,7 +103,7 @@ async function fetchJson(url, timeoutMs, options) {
 
 async function getUsdToCadRate() {
   try {
-    const res = await fetchJson("https://open.er-api.com/v6/latest/USD", 4500);
+    const res = await fetchJson("https://open.er-api.com/v6/latest/USD", 5000);
     if (res && res.rates && res.rates.CAD > 0) return res.rates.CAD;
   } catch (e) {}
   return 1.39;
@@ -136,20 +136,21 @@ async function fetchAlphaVantageCanadian(ticker, key) {
     fwdPe: null,
     fwdEps: null,
     historicFwdPe: null,
-    consensus: null
+    consensus: null,
+    consensusSource: ""
   };
 }
 
-async function fetchCloudflareYahoo(ticker, workerUrl) {
+async function fetchCloudflareWorker(ticker, workerUrl) {
   if (!workerUrl) {
     throw new Error("Set Cloudflare Worker URL in API panel");
   }
   const ySym = toYahooTicker(ticker);
   const url = workerUrl + "?symbol=" + encodeURIComponent(ySym);
-  const res = await fetchJson(url, 9500);
+  const res = await fetchJson(url, 10000);
 
   if (!res || res.error || !res.price || res.price <= 0) {
-    throw new Error((res && res.error) || ("No Yahoo quote for " + ySym));
+    throw new Error((res && res.error) || ("No quote for " + ySym));
   }
 
   const known = TSX_META[ticker] || {};
@@ -162,7 +163,7 @@ async function fetchCloudflareYahoo(ticker, workerUrl) {
   const histPe = parseFloat(res.historicFwdPeMedian);
 
   return {
-    provider: "Yahoo (CF Worker)",
+    provider: "CF Worker (Yahoo/SA)",
     currency: res.currency || (isCanadianTicker(ticker) ? "CAD" : "USD"),
     name: known.name || res.name || ticker,
     sector: known.sector || res.sector || "",
@@ -171,7 +172,8 @@ async function fetchCloudflareYahoo(ticker, workerUrl) {
     fwdPe: activePe,
     fwdEps: fwdEps && fwdEps > 0 ? fwdEps : null,
     historicFwdPe: histPe > 0 ? histPe : null,
-    consensus: target && target > 0 ? target : null
+    consensus: target && target > 0 ? target : null,
+    consensusSource: target && target > 0 ? "StockAnalysis / Yahoo" : ""
   };
 }
 
@@ -214,7 +216,8 @@ async function fetchFinnhub(ticker, key) {
     fwdPe: fwdPe > 0 ? fwdPe : null,
     fwdEps: (quote.c && fwdPe > 0) ? quote.c / fwdPe : (eps > 0 ? eps : null),
     historicFwdPe: histPe ? Number(histPe.toFixed(1)) : null,
-    consensus: targetVal
+    consensus: targetVal,
+    consensusSource: targetVal ? "Finnhub" : ""
   };
 }
 
@@ -234,7 +237,8 @@ async function fetchTwelveData(ticker, key) {
     fwdPe: null,
     fwdEps: null,
     historicFwdPe: null,
-    consensus: null
+    consensus: null,
+    consensusSource: ""
   };
 }
 
@@ -258,15 +262,46 @@ async function fetchFmp(ticker, key) {
     fwdPe: pe > 0 ? pe : null,
     fwdEps: (p.price && pe > 0) ? p.price / pe : null,
     historicFwdPe: null,
-    consensus: null
+    consensus: null,
+    consensusSource: ""
   };
 }
 
+async function fetchFmpConsensus(ticker, key) {
+  if (!key) return null;
+  const endpoints = [
+    "https://financialmodelingprep.com/api/v4/price-target-consensus?symbol=" + encodeURIComponent(ticker) + "&apikey=" + encodeURIComponent(key),
+    "https://financialmodelingprep.com/stable/price-target-consensus?symbol=" + encodeURIComponent(ticker) + "&apikey=" + encodeURIComponent(key)
+  ];
+  for (let i = 0; i < endpoints.length; i++) {
+    try {
+      const res = await fetchJson(endpoints[i], 5500);
+      const item = Array.isArray(res) ? res[0] : res;
+      const val = item && parseFloat(item.targetConsensus || item.targetMedian || item.targetMean);
+      if (val > 0) return val;
+    } catch (e) {}
+  }
+  return null;
+}
+
 async function enrichUSFundamentals(ticker, data, keys) {
+  // 1. Try FMP API for missing US consensus target first
+  if (!data.consensus && keys.fmp) {
+    const fmpTarget = await fetchFmpConsensus(ticker, keys.fmp);
+    if (fmpTarget) {
+      data.consensus = fmpTarget;
+      data.consensusSource = "FMP";
+    }
+  }
+
+  // 2. Final backup: Cloudflare Worker (Yahoo + StockAnalysis.com)
   if ((!data.consensus || !data.historicFwdPe || !data.fwdEps) && keys.cfWorker) {
     try {
-      const cfData = await fetchCloudflareYahoo(ticker, keys.cfWorker);
-      if (!data.consensus && cfData.consensus) data.consensus = cfData.consensus;
+      const cfData = await fetchCloudflareWorker(ticker, keys.cfWorker);
+      if (!data.consensus && cfData.consensus) {
+        data.consensus = cfData.consensus;
+        data.consensusSource = "StockAnalysis";
+      }
       if (!data.historicFwdPe && cfData.historicFwdPe) data.historicFwdPe = cfData.historicFwdPe;
       if (!data.fwdPe && cfData.fwdPe) {
         data.fwdPe = cfData.fwdPe;
@@ -274,39 +309,15 @@ async function enrichUSFundamentals(ticker, data, keys) {
       }
       if (!data.fwdEps && cfData.fwdEps) data.fwdEps = cfData.fwdEps;
       if (!data.sector && cfData.sector) data.sector = cfData.sector;
-      if (!data.industry && cfData.industry) data.industry = cfData.industry;
     } catch (e) {}
   }
-
-  if (!data.consensus && keys.fmp) {
-    try {
-      const fmpTarget = await fetchJson("https://financialmodelingprep.com/api/v4/price-target-consensus?symbol=" + encodeURIComponent(ticker) + "&apikey=" + encodeURIComponent(keys.fmp), 5500);
-      const tObj = Array.isArray(fmpTarget) ? fmpTarget[0] : fmpTarget;
-      const val = parseFloat(tObj && (tObj.targetConsensus || tObj.targetMedian));
-      if (val > 0) data.consensus = val;
-    } catch (e) {}
-  }
-
   return data;
 }
 
 async function enrichCanadianFundamentals(ticker, data, keys) {
-  if ((!data.fwdPe || !data.historicFwdPe || !data.sector || !data.consensus) && keys.cfWorker) {
-    try {
-      const cfData = await fetchCloudflareYahoo(ticker, keys.cfWorker);
-      if (!data.sector && cfData.sector) data.sector = cfData.sector;
-      if (!data.industry && cfData.industry) data.industry = cfData.industry;
-      if (!data.fwdPe && cfData.fwdPe) {
-        data.fwdPe = cfData.fwdPe;
-        data.fwdEps = data.price / cfData.fwdPe;
-      }
-      if (!data.fwdEps && cfData.fwdEps) data.fwdEps = cfData.fwdEps;
-      if (!data.historicFwdPe && cfData.historicFwdPe) data.historicFwdPe = cfData.historicFwdPe;
-      if (!data.consensus && cfData.consensus) data.consensus = cfData.consensus;
-    } catch (e) {}
-  }
-
   const meta = TSX_META[ticker];
+
+  // 1. Try Finnhub via US dual-listing if available
   if (meta && meta.usPeer && (!data.fwdPe || !data.historicFwdPe || !data.consensus)) {
     try {
       const fhData = await fetchFinnhub(meta.usPeer, keys.fh);
@@ -319,20 +330,41 @@ async function enrichCanadianFundamentals(ticker, data, keys) {
       }
       if (!data.consensus && fhData.consensus) {
         const fx = await getUsdToCadRate();
-        data.consensus = fhData.consensus * fx;
+        data.consensus = Number((fhData.consensus * fx).toFixed(2));
+        data.consensusSource = "Finnhub (USD→CAD)";
       }
     } catch (e) {}
+  }
 
-    if (!data.consensus && keys.cfWorker) {
-      try {
-        const usCf = await fetchCloudflareYahoo(meta.usPeer, keys.cfWorker);
-        if (usCf.consensus) {
-          const fx = await getUsdToCadRate();
-          data.consensus = usCf.consensus * fx;
-        }
-      } catch (e) {}
+  // 2. Try FMP API for US dual-listing consensus if still missing
+  if (!data.consensus && meta && meta.usPeer && keys.fmp) {
+    const fmpTarget = await fetchFmpConsensus(meta.usPeer, keys.fmp);
+    if (fmpTarget) {
+      const fx = await getUsdToCadRate();
+      data.consensus = Number((fmpTarget * fx).toFixed(2));
+      data.consensusSource = "FMP (USD→CAD)";
     }
   }
+
+  // 3. Final backup: Cloudflare Worker (Yahoo + StockAnalysis.com native TSX/TSXV)
+  if ((!data.fwdPe || !data.historicFwdPe || !data.sector || !data.consensus) && keys.cfWorker) {
+    try {
+      const cfData = await fetchCloudflareWorker(ticker, keys.cfWorker);
+      if (!data.sector && cfData.sector) data.sector = cfData.sector;
+      if (!data.industry && cfData.industry) data.industry = cfData.industry;
+      if (!data.fwdPe && cfData.fwdPe) {
+        data.fwdPe = cfData.fwdPe;
+        data.fwdEps = data.price / cfData.fwdPe;
+      }
+      if (!data.fwdEps && cfData.fwdEps) data.fwdEps = cfData.fwdEps;
+      if (!data.historicFwdPe && cfData.historicFwdPe) data.historicFwdPe = cfData.historicFwdPe;
+      if (!data.consensus && cfData.consensus) {
+        data.consensus = cfData.consensus;
+        data.consensusSource = "StockAnalysis";
+      }
+    } catch (e) {}
+  }
+
   return data;
 }
 
@@ -341,7 +373,7 @@ async function fetchLivePeerForwardPe(peerSym, keys) {
     if (!keys.cfWorker) return null;
     try {
       const ySym = toYahooTicker(peerSym);
-      const res = await fetchJson(keys.cfWorker + "?symbol=" + encodeURIComponent(ySym), 7000);
+      const res = await fetchJson(keys.cfWorker + "?symbol=" + encodeURIComponent(ySym), 7500);
       const pe = parseFloat(res && (res.forwardPE || res.trailingPE));
       if (pe > 2 && pe < 120) return pe;
     } catch (e) {}
@@ -527,6 +559,7 @@ function applyData(data) {
 
   if (data.consensus && data.consensus > 0) {
     el("consensusTarget").textContent = "$" + data.consensus.toFixed(2);
+    el("consensusNote").textContent = data.consensusSource ? ("Via " + data.consensusSource) : "Analyst 12M target";
     if (data.price && data.price > 0) {
       const cDiff = ((data.consensus - data.price) / data.price) * 100;
       const sign = cDiff >= 0 ? "+" : "";
@@ -538,6 +571,7 @@ function applyData(data) {
   } else {
     el("consensusTarget").textContent = "N/A";
     el("consensusDiff").textContent = "";
+    el("consensusNote").textContent = "Analyst 12M target";
   }
 
   renderPeers(data.peers || []);
@@ -621,9 +655,9 @@ async function evaluateStock(forceLive) {
     } catch (e1) {
       errors.push("AV: " + e1.message);
       try {
-        data = await fetchCloudflareYahoo(ticker, keys.cfWorker);
+        data = await fetchCloudflareWorker(ticker, keys.cfWorker);
       } catch (e2) {
-        errors.push("CF-Yahoo: " + e2.message);
+        errors.push("CF: " + e2.message);
       }
     }
     if (data) {
@@ -635,9 +669,9 @@ async function evaluateStock(forceLive) {
     } catch (e1) {
       errors.push("FH: " + e1.message);
       try {
-        data = await fetchCloudflareYahoo(ticker, keys.cfWorker);
+        data = await fetchCloudflareWorker(ticker, keys.cfWorker);
       } catch (e2) {
-        errors.push("CF-Yahoo: " + e2.message);
+        errors.push("CF: " + e2.message);
         try {
           data = await fetchTwelveData(ticker, keys.td);
         } catch (e3) {
