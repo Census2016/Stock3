@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>12-Month Stock Valuator</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --positive: #4ade80;
+      --negative: #f87171;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 480px; }
+    h1 { font-size: 1.4rem; margin: 0 0 14px 0; }
+    .search-box { display: flex; gap: 8px; margin-bottom: 12px; }
+    input[type="text"] {
+      flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 1rem; text-transform: uppercase;
+    }
+    button {
+      padding: 12px 18px; border-radius: 8px; border: none; background: var(--accent);
+      color: #0f172a; font-weight: 700; font-size: 1rem; cursor: pointer;
+    }
+    button:active { background: var(--accent-dark); }
+    .key-toggle { font-size: 0.8rem; color: var(--muted); cursor: pointer; text-decoration: underline; margin-bottom: 12px; display: inline-block; }
+    .key-box { display: none; margin-bottom: 14px; background: var(--card); padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
+    .key-box input { width: 100%; margin-top: 6px; text-transform: none; font-size: 0.9rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .card h2 { font-size: 1.1rem; margin: 0 0 4px 0; }
+    .sector { font-size: 0.8rem; color: var(--muted); margin-bottom: 12px; }
+    .row { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--border); font-size: 0.95rem; }
+    .row:first-of-type { border-top: none; }
+    .val { font-weight: 600; }
+    .target-card { background: linear-gradient(135deg, #1e293b 0%, #0c4a6e 100%); border-color: var(--accent); }
+    .big-price { font-size: 2rem; font-weight: 800; margin: 6px 0; }
+    .pos { color: var(--positive); }
+    .neg { color: var(--negative); }
+    input[type="range"] { width: 100%; margin: 10px 0; accent-color: var(--accent); }
+    .formula { font-size: 0.8rem; color: var(--muted); }
+    .status { font-size: 0.9rem; color: var(--accent); margin-bottom: 10px; display: none; }
+    .error { color: var(--negative); font-size: 0.9rem; margin-bottom: 10px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>12-Month Stock Valuator</h1>
+
+    <div class="search-box">
+      <input type="text" id="tickerInput" placeholder="Ticker (e.g. FLUT)" value="FLUT" />
+      <button id="evalBtn">Evaluate</button>
+    </div>
+
+    <span class="key-toggle" id="toggleKey">API Key Settings</span>
+    <div class="key-box" id="keyBox">
+      <label for="apiKeyInput" style="font-size:0.85rem;color:var(--muted);">Alpha Vantage API Key (saved locally in browser):</label>
+      <input type="text" id="apiKeyInput" value="ETC5ILM82TVY22KU" />
+    </div>
+
+    <div class="status" id="statusMsg">Fetching live data & estimates...</div>
+    <div class="error" id="errorMsg"></div>
+
+    <div id="results" style="display:none;">
+      <div class="card">
+        <h2 id="companyName">-</h2>
+        <div class="sector" id="companySector">Sector: -</div>
+        <div class="row"><span>Current Price</span><span class="val" id="curPrice">-</span></div>
+        <div class="row"><span>Current Forward P/E</span><span class="val" id="fwdPE">-</span></div>
+        <div class="row"><span>Implied Forward EPS</span><span class="val" id="fwdEps">-</span></div>
+        <div class="row"><span>Peer Historical Forward P/E</span><span class="val" id="peerRange">-</span></div>
+        <div class="row"><span>Analyst Consensus Target</span><span class="val" id="wsTarget">-</span></div>
+      </div>
+
+      <div class="card target-card" id="calcCard">
+        <h2>Your 12-Month Price Target</h2>
+        <div class="big-price" id="targetDisplay">$0.00</div>
+        <div style="font-size:0.95rem;">Selected Forward P/E Multiple: <strong id="multLabel">18.0x</strong></div>
+        <input type="range" id="multSlider" min="8" max="35" step="0.5" value="18" />
+        <div class="formula" id="formulaText">Formula: Forward EPS × Target Multiple</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    const tickerInput = document.getElementById("tickerInput");
+    const evalBtn = document.getElementById("evalBtn");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const statusMsg = document.getElementById("statusMsg");
+    const errorMsg = document.getElementById("errorMsg");
+    const resultsDiv = document.getElementById("results");
+    const multSlider = document.getElementById("multSlider");
+
+    const savedKey = localStorage.getItem("av_api_key");
+    if (savedKey) apiKeyInput.value = savedKey;
+    apiKeyInput.addEventListener("change", () => {
+      localStorage.setItem("av_api_key", apiKeyInput.value.trim());
+    });
+
+    document.getElementById("toggleKey").addEventListener("click", () => {
+      const box = document.getElementById("keyBox");
+      box.style.display = box.style.display === "block" ? "none" : "block";
+    });
+
+    let currentStock = null;
+
+    function getSectorPeerRange(sector) {
+      const s = (sector || "").toUpperCase();
+      if (s.includes("TECHNOLOGY")) return [22, 32];
+      if (s.includes("CONSUMER CYCLICAL") || s.includes("CONSUMER DISCRETIONARY")) return [15, 22];
+      if (s.includes("HEALTHCARE")) return [16, 24];
+      if (s.includes("FINANCIAL")) return [10, 15];
+      if (s.includes("ENERGY")) return [9, 14];
+      if (s.includes("INDUSTRIAL")) return [16, 22];
+      if (s.includes("COMMUNICATION")) return [14, 21];
+      return [14, 20];
+    }
+
+    function updateCalculator() {
+      if (!currentStock || currentStock.impliedEps <= 0) return;
+      const mult = parseFloat(multSlider.value);
+      const target = currentStock.impliedEps * mult;
+      const upside = ((target - currentStock.price) / currentStock.price) * 100;
+      const sign = upside >= 0 ? "+" : "";
+      const cls = upside >= 0 ? "pos" : "neg";
+
+      document.getElementById("multLabel").textContent = `${mult.toFixed(1)}x`;
+      document.getElementById("targetDisplay").innerHTML = `$${target.toFixed(2)} <span class="${cls}" style="font-size:1.1rem;">(${sign}${upside.toFixed(1)}%)</span>`;
+      document.getElementById("formulaText").textContent = `Formula: Forward EPS ($${currentStock.impliedEps.toFixed(2)}) × Target Multiple (${mult.toFixed(1)}x)`;
+    }
+
+    multSlider.addEventListener("input", updateCalculator);
+
+    async function evaluateStock() {
+      const symbol = tickerInput.value.trim().toUpperCase();
+      const apiKey = apiKeyInput.value.trim();
+      if (!symbol || !apiKey) return;
+
+      errorMsg.style.display = "none";
+      statusMsg.style.display = "block";
+      resultsDiv.style.display = "none";
+
+      try {
+        const [ovRes, qtRes] = await Promise.all([
+          fetch(`https://www.alphavantage.co/query?function=OVERVIEW&symbol=${symbol}&apikey=${apiKey}`).then(r => r.json()),
+          fetch(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${symbol}&apikey=${apiKey}`).then(r => r.json())
+        ]);
+
+        if (ovRes.Note || ovRes.Information || qtRes.Note || qtRes.Information) {
+          throw new Error("Alpha Vantage rate limit reached (25 calls/day on free tier).");
+        }
+        if (!ovRes.Symbol) {
+          throw new Error(`Ticker '${symbol}' not found.`);
+        }
+
+        const quote = qtRes["Global Quote"] || {};
+        const price = parseFloat(quote["05. price"]) || 0;
+        const forwardPE = parseFloat(ovRes.ForwardPE) || 0;
+        const wsTarget = parseFloat(ovRes.AnalystTargetPrice) || 0;
+        const sector = ovRes.Sector || "Unknown";
+        const name = ovRes.Name || symbol;
+        const impliedEps = (price > 0 && forwardPE > 0) ? (price / forwardPE) : 0;
+        const [peerLow, peerHigh] = getSectorPeerRange(sector);
+
+        currentStock = { symbol, name, sector, price, forwardPE, impliedEps, wsTarget, peerLow, peerHigh };
+
+        document.getElementById("companyName").textContent = `${name} (${symbol})`;
+        document.getElementById("companySector").textContent = `Sector: ${sector}`;
+        document.getElementById("curPrice").textContent = price > 0 ? `$${price.toFixed(2)}` : "N/A";
+        document.getElementById("fwdPE").textContent = forwardPE > 0 ? `${forwardPE.toFixed(2)}x` : "N/A";
+        document.getElementById("fwdEps").textContent = impliedEps > 0 ? `$${impliedEps.toFixed(2)}` : "N/A";
+        document.getElementById("peerRange").textContent = `${peerLow}x – ${peerHigh}x`;
+        document.getElementById("wsTarget").textContent = wsTarget > 0 ? `$${wsTarget.toFixed(2)}` : "N/A";
+
+        const calcCard = document.getElementById("calcCard");
+        if (impliedEps > 0) {
+          calcCard.style.display = "block";
+          multSlider.value = ((peerLow + peerHigh) / 2).toFixed(1);
+          updateCalculator();
+        } else {
+          calcCard.style.display = "none";
+          errorMsg.textContent = "Forward EPS unavailable (company may have negative forward earnings estimates).";
+          errorMsg.style.display = "block";
+        }
+
+        resultsDiv.style.display = "block";
+      } catch (err) {
+        errorMsg.textContent = err.message || "Error fetching data.";
+        errorMsg.style.display = "block";
+      } finally {
+        statusMsg.style.display = "none";
+      }
+    }
+
+    evalBtn.addEventListener("click", evaluateStock);
+    tickerInput.addEventListener("keypress", (e) => { if (e.key === "Enter") evaluateStock(); });
+  </script>
+</body>
+</html>
