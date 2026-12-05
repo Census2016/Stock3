@@ -129,7 +129,7 @@
     .search-bar {
       display: flex;
       gap: 0.45rem;
-      margin-bottom: 0.65rem;
+      margin-bottom: 0.45rem;
     }
     .search-bar input {
       flex: 1;
@@ -139,6 +139,29 @@
       letter-spacing: 0.04em;
       height: 44px;
     }
+
+    .quick-tickers {
+      display: flex;
+      gap: 0.35rem;
+      margin-bottom: 0.65rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      align-items: center;
+    }
+    .quick-tickers::-webkit-scrollbar { display: none; }
+    .quick-label { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+    .quick-chip {
+      font-size: 0.72rem;
+      padding: 0.2rem 0.55rem;
+      min-height: 28px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .quick-chip:hover { border-color: var(--accent); color: var(--accent); }
 
     .status-bar {
       font-size: 0.76rem;
@@ -155,7 +178,23 @@
       padding: 0.85rem 1rem;
       margin-bottom: 0.75rem;
     }
+    .company-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
     .company-title { font-size: 1.1rem; font-weight: 700; }
+    .currency-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      border-radius: 0.35rem;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      white-space: nowrap;
+    }
     .company-meta { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
     .peers-row {
       display: flex;
@@ -278,25 +317,29 @@
   <div class="container">
     <header>
       <h1>12M Stock Valuator</h1>
-      <span class="badge" id="providerBadge">Alpha Vantage</span>
+      <span class="badge" id="providerBadge">Ready</span>
     </header>
 
     <details class="api-panel">
       <summary>API Keys (Stored Locally in Browser)</summary>
       <p class="api-desc">
-        Primary uses Alpha Vantage (25 req/day). If that limit hits, the app automatically fails over to your backup providers.
+        US stocks use fast direct APIs first; Canadian stocks (.TO / .V / .CN) automatically route to fast TSX-enabled sources without waiting on US-only timeouts.
       </p>
       <div class="api-grid">
         <div class="field">
-          <label for="avKey">1. Primary: Alpha Vantage API Key</label>
+          <label for="avKey">1. Alpha Vantage API Key (US + TSX)</label>
           <input type="text" id="avKey" />
         </div>
         <div class="field">
-          <label for="fhKey">2. Backup: Finnhub API Key (60 req/min)</label>
+          <label for="fhKey">2. Finnhub API Key (Fast US Quotes & Peers)</label>
           <input type="text" id="fhKey" />
         </div>
         <div class="field">
-          <label for="fmpKey">3. Secondary Backup: FMP API Key</label>
+          <label for="tdKey">3. Twelve Data API Key (Optional)</label>
+          <input type="text" id="tdKey" />
+        </div>
+        <div class="field">
+          <label for="fmpKey">4. FMP API Key</label>
           <input type="text" id="fmpKey" />
         </div>
       </div>
@@ -304,15 +347,27 @@
     </details>
 
     <div class="search-bar">
-      <input type="text" id="tickerInput" value="FLUT" placeholder="Ticker (e.g. FLUT, JPM)" />
+      <input type="text" id="tickerInput" value="FLUT" placeholder="Ticker (e.g. RY.TO, SHOP.TO, JPM)" />
       <button type="button" id="evaluateBtn">Evaluate</button>
       <button type="button" class="secondary" id="refreshBtn" title="Refresh Live" aria-label="Refresh Live">↻</button>
+    </div>
+
+    <div class="quick-tickers">
+      <span class="quick-label">TSX Examples:</span>
+      <button type="button" class="quick-chip" data-sym="RY.TO">RY.TO</button>
+      <button type="button" class="quick-chip" data-sym="SHOP.TO">SHOP.TO</button>
+      <button type="button" class="quick-chip" data-sym="ENB.TO">ENB.TO</button>
+      <button type="button" class="quick-chip" data-sym="CNR.TO">CNR.TO</button>
+      <button type="button" class="quick-chip" data-sym="ATD.TO">ATD.TO</button>
     </div>
 
     <div class="status-bar" id="statusBar"></div>
 
     <div class="company-header">
-      <div class="company-title" id="companyName">-</div>
+      <div class="company-top">
+        <div class="company-title" id="companyName">-</div>
+        <span class="currency-pill" id="currencyBadge">USD</span>
+      </div>
       <div class="company-meta">Sector: <span id="sectorName">-</span></div>
       <div class="peers-row" id="peersRow" style="display:none;">
         <span class="peers-label">Peers:</span>
@@ -375,21 +430,55 @@
     const DEFAULT_KEYS = {
       av: "ETC5ILM82TVY22KU",
       fh: "dc9odehr01qrej0rsf30dc9odehr01qrej0rsf3g",
+      td: "596fa882df7a4387b30f745ba56ad264",
       fmp: "K8Mt6D5GMju7ewmwKBMC9Wj7LjmtORxi"
+    };
+
+    const CANADIAN_PEERS = {
+      "RY.TO": ["TD.TO", "BMO.TO", "BNS.TO", "CM.TO"],
+      "TD.TO": ["RY.TO", "BMO.TO", "BNS.TO", "CM.TO"],
+      "BMO.TO": ["RY.TO", "TD.TO", "BNS.TO", "CM.TO"],
+      "BNS.TO": ["RY.TO", "TD.TO", "BMO.TO", "CM.TO"],
+      "CM.TO": ["RY.TO", "TD.TO", "BMO.TO", "BNS.TO"],
+      "NA.TO": ["RY.TO", "TD.TO", "BMO.TO", "CM.TO"],
+      "ENB.TO": ["TRP.TO", "PPL.TO", "KEY.TO", "CNQ.TO"],
+      "TRP.TO": ["ENB.TO", "PPL.TO", "KEY.TO", "GEI.TO"],
+      "CNQ.TO": ["SU.TO", "IMO.TO", "CVE.TO", "TOU.TO"],
+      "SU.TO": ["CNQ.TO", "IMO.TO", "CVE.TO", "MEG.TO"],
+      "IMO.TO": ["CNQ.TO", "SU.TO", "CVE.TO"],
+      "CVE.TO": ["CNQ.TO", "SU.TO", "IMO.TO"],
+      "CNR.TO": ["CP.TO", "UNP", "CSX", "TFII.TO"],
+      "CP.TO": ["CNR.TO", "UNP", "CSX", "TFII.TO"],
+      "SHOP.TO": ["CSU.TO", "OTEX.TO", "LSPD.TO", "DSG.TO"],
+      "CSU.TO": ["SHOP.TO", "OTEX.TO", "DSG.TO", "TOI.V"],
+      "BCE.TO": ["T.TO", "RCI-B.TO", "QBR-B.TO"],
+      "T.TO": ["BCE.TO", "RCI-B.TO", "QBR-B.TO"],
+      "RCI-B.TO": ["BCE.TO", "T.TO", "QBR-B.TO"],
+      "ATD.TO": ["DOL.TO", "L.TO", "MRU.TO", "EMP-A.TO"],
+      "DOL.TO": ["ATD.TO", "L.TO", "MRU.TO", "CTC-A.TO"],
+      "L.TO": ["MRU.TO", "EMP-A.TO", "ATD.TO", "DOL.TO"],
+      "FTS.TO": ["EMA.TO", "H.TO", "AQN.TO", "CU.TO"],
+      "EMA.TO": ["FTS.TO", "H.TO", "CU.TO"],
+      "MFC.TO": ["SLF.TO", "GWO.TO", "IFC.TO"],
+      "SLF.TO": ["MFC.TO", "GWO.TO", "IFC.TO"],
+      "BAM.TO": ["BN.TO", "KKR", "BX", "APO"],
+      "BN.TO": ["BAM.TO", "KKR", "BX", "APO"],
+      "ABX.TO": ["AEM.TO", "FNV.TO", "WPM.TO", "K.TO"],
+      "AEM.TO": ["ABX.TO", "FNV.TO", "WPM.TO", "K.TO"]
     };
 
     const SECTOR_BENCHMARKS = [
       { keys: ["utility", "utilities", "electric", "water", "gas"], pe: 16.5, label: "Utilities" },
       { keys: ["telecom", "communication", "wireless", "media", "broadcasting"], pe: 13.5, label: "Telecoms & Comm." },
-      { keys: ["financial", "bank", "insurance", "capital markets", "credit"], pe: 13.5, label: "Financials" },
+      { keys: ["financial", "bank", "insurance", "capital markets", "credit"], pe: 12.5, label: "Financials" },
       { keys: ["consumer defensive", "consumer staples", "food", "beverage", "household", "tobacco"], pe: 20.5, label: "Consumer Staples" },
       { keys: ["consumer cyclical", "consumer discretionary", "retail", "gaming", "gambling", "hospitality", "apparel", "auto"], pe: 19.5, label: "Consumer Discretionary" },
       { keys: ["technology", "software", "semiconductor", "it services", "hardware"], pe: 26.5, label: "Technology" },
       { keys: ["healthcare", "biotech", "pharmaceutical", "medical"], pe: 18.5, label: "Healthcare" },
-      { keys: ["industrial", "aerospace", "defense", "machinery", "transportation"], pe: 19.0, label: "Industrials" },
-      { keys: ["energy", "oil", "gas & consumable"], pe: 12.0, label: "Energy" },
+      { keys: ["industrial", "aerospace", "defense", "machinery", "transportation", "railroad"], pe: 19.0, label: "Industrials" },
+      { keys: ["energy", "oil", "gas & consumable", "pipeline"], pe: 12.0, label: "Energy" },
       { keys: ["real estate", "reit"], pe: 17.5, label: "Real Estate" },
-      { keys: ["basic materials", "materials", "chemicals", "mining", "metals"], pe: 15.5, label: "Materials" }
+      { keys: ["basic materials", "materials", "chemicals", "mining", "metals", "gold"], pe: 15.5, label: "Materials" }
     ];
 
     let state = {
@@ -397,7 +486,8 @@
       fwdPe: null,
       fwdEps: null,
       peerPe: 18.5,
-      consensus: null
+      consensus: null,
+      currency: "USD"
     };
 
     const el = (id) => document.getElementById(id);
@@ -405,6 +495,7 @@
     function loadKeys() {
       el("avKey").value = localStorage.getItem("sv_av_key") || DEFAULT_KEYS.av;
       el("fhKey").value = localStorage.getItem("sv_fh_key") || DEFAULT_KEYS.fh;
+      el("tdKey").value = localStorage.getItem("sv_td_key") || DEFAULT_KEYS.td;
       el("fmpKey").value = localStorage.getItem("sv_fmp_key") || DEFAULT_KEYS.fmp;
     }
 
@@ -412,6 +503,7 @@
       return {
         av: el("avKey").value.trim() || DEFAULT_KEYS.av,
         fh: el("fhKey").value.trim() || DEFAULT_KEYS.fh,
+        td: el("tdKey").value.trim() || DEFAULT_KEYS.td,
         fmp: el("fmpKey").value.trim() || DEFAULT_KEYS.fmp
       };
     }
@@ -420,6 +512,7 @@
       const keys = getKeys();
       localStorage.setItem("sv_av_key", keys.av);
       localStorage.setItem("sv_fh_key", keys.fh);
+      localStorage.setItem("sv_td_key", keys.td);
       localStorage.setItem("sv_fmp_key", keys.fmp);
       setStatus("API keys saved locally.", false);
     });
@@ -428,6 +521,18 @@
       const bar = el("statusBar");
       bar.textContent = msg;
       bar.className = isError ? "status-bar error" : "status-bar";
+    }
+
+    function isCanadianSymbol(sym) {
+      return /\.(TO|V|CN|NE)$/i.test(sym) || /:(TSX|TSXV|CSE)$/i.test(sym);
+    }
+
+    function normalizeTicker(raw) {
+      let s = raw.trim().toUpperCase();
+      if (s.endsWith(":TSX")) s = s.replace(":TSX", ".TO");
+      if (s.endsWith(":TSXV")) s = s.replace(":TSXV", ".V");
+      if (s.endsWith(":CSE")) s = s.replace(":CSE", ".CN");
+      return s;
     }
 
     function getSectorBaseline(sectorStr, industryStr) {
@@ -447,58 +552,96 @@
       return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     }
 
-    async function fetchJson(url) {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
+    async function fetchJson(url, timeoutMs = 4500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
-    async function fetchConsensusFallback(ticker, keys) {
-      // 1. Try Finnhub Price Target endpoint
-      try {
-        const fhTarget = await fetchJson(`https://finnhub.io/api/v1/stock/price-target?symbol=${ticker}&token=${keys.fh}`);
-        if (fhTarget && fhTarget.targetMean > 0) return fhTarget.targetMean;
-        if (fhTarget && fhTarget.targetMedian > 0) return fhTarget.targetMedian;
-      } catch (_) {}
-
-      // 2. Try FMP Price Target Summary / Consensus endpoints
-      try {
-        const fmpSummary = await fetchJson(`https://financialmodelingprep.com/api/v4/price-target-summary?symbol=${ticker}&apikey=${keys.fmp}`);
-        if (Array.isArray(fmpSummary) && fmpSummary[0]) {
-          const val = parseFloat(fmpSummary[0].lastQuarterAvgPriceTarget || fmpSummary[0].lastYearAvgPriceTarget);
-          if (val > 0) return val;
+    // Fast parallel CORS proxy race for Yahoo Finance
+    async function fetchViaFastProxy(targetUrl, timeoutMs = 4500) {
+      const proxies = [
+        async () => {
+          const res = await fetchJson(`https://corsproxy.io/?${encodeURIComponent(targetUrl)}`, timeoutMs);
+          return res;
+        },
+        async () => {
+          const wrap = await fetchJson(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, timeoutMs);
+          if (!wrap || !wrap.contents) throw new Error("Empty allorigins");
+          return JSON.parse(wrap.contents);
+        },
+        async () => {
+          const res = await fetchJson(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, timeoutMs);
+          return res;
         }
-      } catch (_) {}
+      ];
+      return Promise.any(proxies.map((fn) => fn()));
+    }
 
-      try {
-        const fmpConsensus = await fetchJson(`https://financialmodelingprep.com/api/v4/price-target-consensus?symbol=${ticker}&apikey=${keys.fmp}`);
-        if (Array.isArray(fmpConsensus) && fmpConsensus[0]) {
-          const val = parseFloat(fmpConsensus[0].targetConsensus || fmpConsensus[0].targetMedian);
-          if (val > 0) return val;
-        }
-      } catch (_) {}
+    // Yahoo Finance Chart + QuoteSummary (Best free source for TSX / TSXV stocks)
+    async function fetchYahooFull(ticker) {
+      const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=1d`;
+      const summaryUrl = `https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(ticker)}?modules=price,summaryDetail,defaultKeyStatistics,financialData,assetProfile`;
 
-      // 3. Try Alpha Vantage Overview AnalystTargetPrice if not already used
-      try {
-        const avOv = await fetchJson(`https://www.alphavantage.co/query?function=OVERVIEW&symbol=${ticker}&apikey=${keys.av}`);
-        const val = parseFloat(avOv.AnalystTargetPrice);
-        if (val > 0) return val;
-      } catch (_) {}
+      const [chartRes, summaryRes] = await Promise.allSettled([
+        fetchViaFastProxy(chartUrl, 4500),
+        fetchViaFastProxy(summaryUrl, 4500)
+      ]);
 
-      return null;
+      const meta = chartRes.status === "fulfilled" ? chartRes.value?.chart?.result?.[0]?.meta : null;
+      const qResult = summaryRes.status === "fulfilled" ? summaryRes.value?.quoteSummary?.result?.[0] : null;
+
+      const priceObj = qResult?.price || {};
+      const detailObj = qResult?.summaryDetail || {};
+      const statsObj = qResult?.defaultKeyStatistics || {};
+      const finObj = qResult?.financialData || {};
+      const profileObj = qResult?.assetProfile || {};
+
+      const price =
+        meta?.regularMarketPrice ||
+        priceObj?.regularMarketPrice?.raw ||
+        finObj?.currentPrice?.raw;
+
+      if (!price || price <= 0) {
+        throw new Error("No Yahoo Finance quote");
+      }
+
+      const fwdPe = detailObj?.forwardPE?.raw || statsObj?.forwardPE?.raw || null;
+      const fwdEps = statsObj?.forwardEps?.raw || (fwdPe > 0 ? price / fwdPe : null);
+      const trailingEps = statsObj?.trailingEps?.raw || null;
+      const consensus = finObj?.targetMeanPrice?.raw || finObj?.targetMedianPrice?.raw || null;
+
+      return {
+        provider: "Yahoo Finance",
+        symbol: ticker,
+        name: priceObj?.longName || priceObj?.shortName || meta?.longName || meta?.shortName || ticker,
+        sector: profileObj?.sector || "",
+        industry: profileObj?.industry || "",
+        currency: priceObj?.currency || meta?.currency || (isCanadianSymbol(ticker) ? "CAD" : "USD"),
+        price,
+        fwdPe: fwdPe > 0 ? fwdPe : null,
+        fwdEps: fwdEps > 0 ? fwdEps : (trailingEps > 0 ? trailingEps : null),
+        consensus: consensus > 0 ? consensus : null
+      };
     }
 
     async function fetchAlphaVantage(ticker, key) {
       const [quoteRes, overviewRes] = await Promise.all([
-        fetchJson(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${ticker}&apikey=${key}`),
-        fetchJson(`https://www.alphavantage.co/query?function=OVERVIEW&symbol=${ticker}&apikey=${key}`)
+        fetchJson(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(ticker)}&apikey=${key}`, 4500),
+        fetchJson(`https://www.alphavantage.co/query?function=OVERVIEW&symbol=${encodeURIComponent(ticker)}&apikey=${key}`, 4500)
       ]);
       if (quoteRes.Note || quoteRes.Information || overviewRes.Note || overviewRes.Information) {
-        throw new Error("Alpha Vantage rate limit reached");
+        throw new Error("Alpha Vantage rate limit");
       }
       const gq = quoteRes["Global Quote"] || {};
       const price = parseFloat(gq["05. price"]);
-      if (!price || isNaN(price)) throw new Error("No quote data from Alpha Vantage");
+      if (!price || isNaN(price)) throw new Error("No quote from Alpha Vantage");
 
       const fwdPe = parseFloat(overviewRes.ForwardPE);
       const eps = parseFloat(overviewRes.EPS);
@@ -506,9 +649,11 @@
 
       return {
         provider: "Alpha Vantage",
+        symbol: ticker,
         name: overviewRes.Name || ticker,
         sector: overviewRes.Sector || "",
         industry: overviewRes.Industry || "",
+        currency: overviewRes.Currency || (isCanadianSymbol(ticker) ? "CAD" : "USD"),
         price,
         fwdPe: fwdPe > 0 ? fwdPe : null,
         fwdEps: (price && fwdPe > 0) ? price / fwdPe : (eps > 0 ? eps : null),
@@ -517,11 +662,12 @@
     }
 
     async function fetchFinnhub(ticker, key) {
+      if (isCanadianSymbol(ticker)) throw new Error("Finnhub free tier is US-only");
       const [quote, profile, metric, target] = await Promise.all([
-        fetchJson(`https://finnhub.io/api/v1/quote?symbol=${ticker}&token=${key}`),
-        fetchJson(`https://finnhub.io/api/v1/stock/profile2?symbol=${ticker}&token=${key}`),
-        fetchJson(`https://finnhub.io/api/v1/stock/metric?symbol=${ticker}&metric=all&token=${key}`),
-        fetchJson(`https://finnhub.io/api/v1/stock/price-target?symbol=${ticker}&token=${key}`).catch(() => ({}))
+        fetchJson(`https://finnhub.io/api/v1/quote?symbol=${ticker}&token=${key}`, 4000),
+        fetchJson(`https://finnhub.io/api/v1/stock/profile2?symbol=${ticker}&token=${key}`, 4000),
+        fetchJson(`https://finnhub.io/api/v1/stock/metric?symbol=${ticker}&metric=all&token=${key}`, 4000),
+        fetchJson(`https://finnhub.io/api/v1/stock/price-target?symbol=${ticker}&token=${key}`, 4000).catch(() => ({}))
       ]);
       if (!quote || !quote.c || quote.c <= 0) throw new Error("No quote from Finnhub");
 
@@ -532,9 +678,11 @@
 
       return {
         provider: "Finnhub",
+        symbol: ticker,
         name: profile.name || ticker,
         sector: profile.finnhubIndustry || "",
         industry: profile.finnhubIndustry || "",
+        currency: profile.currency || "USD",
         price: quote.c,
         fwdPe: fwdPe > 0 ? fwdPe : null,
         fwdEps: (quote.c && fwdPe > 0) ? quote.c / fwdPe : (eps > 0 ? eps : null),
@@ -542,10 +690,34 @@
       };
     }
 
+    async function fetchTwelveData(ticker, key) {
+      if (!key) throw new Error("No Twelve Data key");
+      // Free tier supports US symbols; Canadian tickers require paid Grow/Pro plan on Twelve Data
+      if (isCanadianSymbol(ticker)) throw new Error("Twelve Data free tier excludes TSX");
+      const quote = await fetchJson(`https://api.twelvedata.com/quote?symbol=${encodeURIComponent(ticker)}&apikey=${key}`, 3500);
+      if (!quote || quote.code || !quote.close) throw new Error("No Twelve Data quote");
+      const price = parseFloat(quote.close);
+      if (!price || isNaN(price)) throw new Error("Invalid Twelve Data price");
+
+      return {
+        provider: "Twelve Data",
+        symbol: ticker,
+        name: quote.name || ticker,
+        sector: "",
+        industry: "",
+        currency: quote.currency || "USD",
+        price,
+        fwdPe: null,
+        fwdEps: null,
+        consensus: null
+      };
+    }
+
     async function fetchFmp(ticker, key) {
+      if (isCanadianSymbol(ticker)) throw new Error("FMP free tier excludes TSX");
       const [profileArr, ratiosArr] = await Promise.all([
-        fetchJson(`https://financialmodelingprep.com/api/v3/profile/${ticker}?apikey=${key}`),
-        fetchJson(`https://financialmodelingprep.com/api/v3/ratios-ttm/${ticker}?apikey=${key}`).catch(() => [])
+        fetchJson(`https://financialmodelingprep.com/api/v3/profile/${ticker}?apikey=${key}`, 4000),
+        fetchJson(`https://financialmodelingprep.com/api/v3/ratios-ttm/${ticker}?apikey=${key}`, 4000).catch(() => [])
       ]);
       const p = Array.isArray(profileArr) ? profileArr[0] : null;
       if (!p || !p.price) throw new Error("No data from FMP");
@@ -554,9 +726,11 @@
 
       return {
         provider: "FMP",
+        symbol: ticker,
         name: p.companyName || ticker,
         sector: p.sector || "",
         industry: p.industry || "",
+        currency: p.currency || "USD",
         price: p.price,
         fwdPe: pe > 0 ? pe : null,
         fwdEps: (p.price && pe > 0) ? p.price / pe : null,
@@ -564,46 +738,60 @@
       };
     }
 
-    async function discoverPeersAndPe(ticker, sector, industry, keys) {
-      let rawPeers = [];
-      try {
-        const fhPeers = await fetchJson(`https://finnhub.io/api/v1/stock/peers?symbol=${ticker}&token=${keys.fh}`);
-        if (Array.isArray(fhPeers)) rawPeers = fhPeers;
-      } catch (_) {}
+    async function fetchSingleSymbol(ticker, keys) {
+      if (isCanadianSymbol(ticker)) {
+        // For Canadian stocks: race Yahoo Finance (full TSX fundamentals) and Alpha Vantage
+        return Promise.any([
+          fetchYahooFull(ticker),
+          fetchAlphaVantage(ticker, keys.av)
+        ]);
+      }
 
-      if (!rawPeers.length) {
+      // For US stocks: try fast direct APIs first, fallback to Yahoo
+      try {
+        return await Promise.any([
+          fetchFinnhub(ticker, keys.fh),
+          fetchAlphaVantage(ticker, keys.av)
+        ]);
+      } catch (_) {
         try {
-          const fmpPeers = await fetchJson(`https://financialmodelingprep.com/api/v4/stock_peers?symbol=${ticker}&apikey=${keys.fmp}`);
-          if (Array.isArray(fmpPeers) && fmpPeers[0] && Array.isArray(fmpPeers[0].peersList)) {
-            rawPeers = fmpPeers[0].peersList;
-          }
+          return await fetchYahooFull(ticker);
+        } catch (__) {
+          return Promise.any([
+            fetchTwelveData(ticker, keys.td),
+            fetchFmp(ticker, keys.fmp)
+          ]);
+        }
+      }
+    }
+
+    async function discoverPeersAndPe(ticker, sector, industry, keys) {
+      let rawPeers = CANADIAN_PEERS[ticker] ? [...CANADIAN_PEERS[ticker]] : [];
+
+      if (!rawPeers.length && !isCanadianSymbol(ticker)) {
+        try {
+          const fhPeers = await fetchJson(`https://finnhub.io/api/v1/stock/peers?symbol=${ticker}&token=${keys.fh}`, 3000);
+          if (Array.isArray(fhPeers)) rawPeers = fhPeers;
         } catch (_) {}
       }
 
       const cleanPeers = [...new Set(rawPeers)]
-        .filter((s) => s && s !== ticker && !s.includes("."))
-        .slice(0, 5);
+        .filter((s) => s && s !== ticker)
+        .slice(0, 4);
 
       const peerPes = [];
-      await Promise.all(
-        cleanPeers.slice(0, 4).map(async (peerSym) => {
-          try {
-            const mRes = await fetchJson(`https://finnhub.io/api/v1/stock/metric?symbol=${peerSym}&metric=all&token=${keys.fh}`);
-            const m = (mRes && mRes.metric) || {};
-            const val = parseFloat(m.forwardPE || m.peNormalizedAnnual || m.peTTM);
-            if (val > 2 && val < 120) {
-              peerPes.push(val);
-              return;
-            }
-          } catch (_) {}
-          try {
-            const rRes = await fetchJson(`https://financialmodelingprep.com/api/v3/ratios-ttm/${peerSym}?apikey=${keys.fmp}`);
-            const r = Array.isArray(rRes) ? rRes[0] : {};
-            const val = parseFloat(r.priceEarningsRatioTTM);
-            if (val > 2 && val < 120) peerPes.push(val);
-          } catch (_) {}
-        })
-      );
+      if (!isCanadianSymbol(ticker) && cleanPeers.length) {
+        await Promise.all(
+          cleanPeers.map(async (peerSym) => {
+            try {
+              const mRes = await fetchJson(`https://finnhub.io/api/v1/stock/metric?symbol=${peerSym}&metric=all&token=${keys.fh}`, 3000);
+              const m = (mRes && mRes.metric) || {};
+              const val = parseFloat(m.forwardPE || m.peNormalizedAnnual || m.peTTM);
+              if (val > 2 && val < 120) peerPes.push(val);
+            } catch (_) {}
+          })
+        );
+      }
 
       const baseline = getSectorBaseline(sector, industry);
       const livePeerMed = median(peerPes);
@@ -639,7 +827,7 @@
         chip.textContent = sym;
         chip.addEventListener("click", () => {
           el("tickerInput").value = sym;
-          evaluateStock(true);
+          evaluateStock(false);
         });
         container.appendChild(chip);
       });
@@ -650,7 +838,6 @@
       const mult = parseFloat(el("multipleSlider").value);
       el("selectedMultipleText").textContent = `${mult.toFixed(1)}x`;
 
-      // Dynamically recalculate Current Forward P/E from Current Price / Implied Forward EPS
       if (state.price && state.price > 0 && !isNaN(eps) && eps > 0) {
         const dynamicFwdPe = state.price / eps;
         el("currentFwdPe").textContent = `${dynamicFwdPe.toFixed(1)}x`;
@@ -678,11 +865,12 @@
     }
 
     async function evaluateStock(forceLive = false) {
-      const ticker = el("tickerInput").value.trim().toUpperCase();
+      const rawInput = el("tickerInput").value;
+      const ticker = normalizeTicker(rawInput);
       if (!ticker) return;
       el("tickerInput").value = ticker;
 
-      const cacheKey = `sv_cache_v2_${ticker}`;
+      const cacheKey = `sv_cache_v4_${ticker}`;
       if (!forceLive) {
         const cached = sessionStorage.getItem(cacheKey);
         if (cached) {
@@ -692,38 +880,44 @@
         }
       }
 
-      setStatus(`Evaluating ${ticker}, consensus targets & peers...`);
+      const startTime = performance.now();
+      setStatus(`Fetching ${ticker}...`);
       const keys = getKeys();
       let data = null;
 
       try {
-        data = await fetchAlphaVantage(ticker, keys.av);
-      } catch (e1) {
-        try {
-          data = await fetchFinnhub(ticker, keys.fh);
-        } catch (e2) {
+        data = await fetchSingleSymbol(ticker, keys);
+      } catch (_) {
+        // If bare ticker failed, automatically test Canadian .TO and .V suffixes
+        if (!ticker.includes(".")) {
+          setStatus(`Not found on US exchanges — checking ${ticker}.TO / ${ticker}.V...`);
           try {
-            data = await fetchFmp(ticker, keys.fmp);
-          } catch (e3) {
-            setStatus(`Could not retrieve data for ${ticker}. Check symbol or API limits.`, true);
+            data = await Promise.any([
+              fetchSingleSymbol(`${ticker}.TO`, keys),
+              fetchSingleSymbol(`${ticker}.V`, keys)
+            ]);
+          } catch (__) {
+            setStatus(`Could not find ${ticker} or ${ticker}.TO. Check ticker symbol.`, true);
             return;
           }
+        } else {
+          setStatus(`Could not retrieve data for ${ticker}. Check symbol or connection.`, true);
+          return;
         }
       }
 
-      const [peerInfo, fallbackConsensus] = await Promise.all([
-        discoverPeersAndPe(ticker, data.sector, data.industry, keys),
-        data.consensus ? Promise.resolve(data.consensus) : fetchConsensusFallback(ticker, keys)
-      ]);
+      const resolvedTicker = data.symbol || ticker;
+      el("tickerInput").value = resolvedTicker;
 
-      data.consensus = fallbackConsensus;
+      const peerInfo = await discoverPeersAndPe(resolvedTicker, data.sector, data.industry, keys);
       data.peers = peerInfo.peers;
       data.peerPe = peerInfo.peerPe;
       data.methodNote = peerInfo.methodNote;
 
-      sessionStorage.setItem(cacheKey, JSON.stringify(data));
+      sessionStorage.setItem(`sv_cache_v4_${resolvedTicker}`, JSON.stringify(data));
       applyData(data);
-      setStatus(`Updated ${ticker} via ${data.provider}.`);
+      const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+      setStatus(`Updated ${resolvedTicker} (${data.currency}) via ${data.provider} in ${elapsed}s.`);
     }
 
     function applyData(data) {
@@ -732,17 +926,19 @@
       state.fwdEps = data.fwdEps;
       state.peerPe = data.peerPe || 18.5;
       state.consensus = data.consensus;
+      state.currency = data.currency || "USD";
 
       el("providerBadge").textContent = data.provider;
+      el("currencyBadge").textContent = state.currency;
       el("companyName").textContent = data.name || "-";
       const sectorDisplay = [data.sector, data.industry && data.industry !== data.sector ? data.industry : ""]
         .filter(Boolean)
         .join(" • ");
-      el("sectorName").textContent = sectorDisplay || "Unknown";
+      el("sectorName").textContent = sectorDisplay || "General";
 
       el("currentPrice").textContent = data.price ? `$${data.price.toFixed(2)}` : "-";
       el("fwdEpsInput").value = data.fwdEps ? data.fwdEps.toFixed(2) : "";
-      el("epsSourceNote").textContent = data.fwdEps ? "Editable (market est.)" : "Enter custom EPS";
+      el("epsSourceNote").textContent = data.fwdEps ? `Editable (${state.currency} est.)` : `Enter custom ${state.currency} EPS`;
 
       el("peerFwdPe").textContent = `${state.peerPe.toFixed(1)}x`;
       el("peerMethodNote").textContent = data.methodNote || "Sector benchmark";
@@ -780,8 +976,14 @@
     el("tickerInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") evaluateStock(false);
     });
+    document.querySelectorAll(".quick-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        el("tickerInput").value = btn.dataset.sym;
+        evaluateStock(false);
+      });
+    });
     el("fwdEpsInput").addEventListener("input", () => {
-      el("epsSourceNote").textContent = "Custom manual EPS";
+      el("epsSourceNote").textContent = `Custom manual (${state.currency})`;
       updateValuation();
     });
     el("multipleSlider").addEventListener("input", updateValuation);
