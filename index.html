@@ -401,20 +401,22 @@
       return res.json();
     }
 
-    async function fetchNextYearAnnualEps(ticker, keys) {
+    async function fetchNextYearAnnualEps(ticker, keys, baseFwdEps) {
       const currentYear = new Date().getFullYear();
 
+      // 1. Try FMP Stable Analyst Estimates
       try {
-        const fmpEst = await fetchJson(`https://financialmodelingprep.com/api/v3/analyst-estimates/${ticker}?apikey=${keys.fmp}`);
-        if (Array.isArray(fmpEst) && fmpEst.length) {
-          const futureYears = fmpEst
-            .filter((item) => item.date && parseInt(item.date.slice(0, 4), 10) > currentYear && parseFloat(item.epsAvg) > 0)
+        const fmpStable = await fetchJson(`https://financialmodelingprep.com/stable/analyst-estimates?symbol=${ticker}&period=annual&apikey=${keys.fmp}`);
+        if (Array.isArray(fmpStable) && fmpStable.length) {
+          const futureYears = fmpStable
+            .filter((item) => item.date && parseInt(item.date.slice(0, 4), 10) > currentYear && parseFloat(item.epsAvg || item.estimatedEpsAvg) > 0)
             .sort((a, b) => a.date.localeCompare(b.date));
 
           if (futureYears.length) {
             const fyYear = futureYears[0].date.slice(0, 4);
+            const val = parseFloat(futureYears[0].epsAvg || futureYears[0].estimatedEpsAvg);
             return {
-              eps: parseFloat(futureYears[0].epsAvg),
+              eps: val,
               label: `FY${fyYear} Annual Consensus (FMP)`,
               isFallback: false
             };
@@ -422,6 +424,27 @@
         }
       } catch (_) {}
 
+      // 2. Try FMP Legacy v3 Analyst Estimates
+      try {
+        const fmpEst = await fetchJson(`https://financialmodelingprep.com/api/v3/analyst-estimates/${ticker}?apikey=${keys.fmp}`);
+        if (Array.isArray(fmpEst) && fmpEst.length) {
+          const futureYears = fmpEst
+            .filter((item) => item.date && parseInt(item.date.slice(0, 4), 10) > currentYear && parseFloat(item.epsAvg || item.estimatedEpsAvg) > 0)
+            .sort((a, b) => a.date.localeCompare(b.date));
+
+          if (futureYears.length) {
+            const fyYear = futureYears[0].date.slice(0, 4);
+            const val = parseFloat(futureYears[0].epsAvg || futureYears[0].estimatedEpsAvg);
+            return {
+              eps: val,
+              label: `FY${fyYear} Annual Consensus (FMP)`,
+              isFallback: false
+            };
+          }
+        }
+      } catch (_) {}
+
+      // 3. Try Alpha Vantage EARNINGS_ESTIMATES
       try {
         const avEst = await fetchJson(`https://www.alphavantage.co/query?function=EARNINGS_ESTIMATES&symbol=${ticker}&apikey=${keys.av}`);
         if (avEst && Array.isArray(avEst.estimates)) {
@@ -429,14 +452,17 @@
             .filter((e) => {
               const horizon = (e.horizon || "").toLowerCase();
               const dateYear = e.date ? parseInt(e.date.slice(0, 4), 10) : 0;
-              return (horizon.includes("next fiscal year") || (horizon.includes("fiscal year") && dateYear > currentYear)) && parseFloat(e.eps_estimate_average) > 0;
+              const estVal = parseFloat(e.eps_estimate_average || e.estimatedEpsAvg);
+              const isNextYr = horizon.includes("next fiscal year") || horizon === "+1y" || ((horizon.includes("fiscal year") || horizon.includes("annual")) && dateYear > currentYear);
+              return isNextYr && estVal > 0;
             })
             .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
 
           if (annualFuture.length) {
             const yr = annualFuture[0].date ? annualFuture[0].date.slice(0, 4) : currentYear + 1;
+            const estVal = parseFloat(annualFuture[0].eps_estimate_average || annualFuture[0].estimatedEpsAvg);
             return {
-              eps: parseFloat(annualFuture[0].eps_estimate_average),
+              eps: estVal,
               label: `FY${yr} Annual Consensus (AV)`,
               isFallback: false
             };
@@ -444,6 +470,7 @@
         }
       } catch (_) {}
 
+      // 4. Try Finnhub Annual EPS Estimates
       try {
         const fhEst = await fetchJson(`https://finnhub.io/api/v1/stock/eps-estimate?symbol=${ticker}&freq=annual&token=${keys.fh}`);
         if (fhEst && Array.isArray(fhEst.data)) {
@@ -460,6 +487,24 @@
           }
         }
       } catch (_) {}
+
+      // 5. Free-Tier Growth Projection Fallback using Finnhub growth metrics
+      if (baseFwdEps && baseFwdEps > 0) {
+        try {
+          const mRes = await fetchJson(`https://finnhub.io/api/v1/stock/metric?symbol=${ticker}&metric=all&token=${keys.fh}`);
+          const m = (mRes && mRes.metric) || {};
+          const rawGrowth = parseFloat(m.epsGrowth5Y || m.epsGrowthTTMYoy);
+          if (!isNaN(rawGrowth) && rawGrowth > -50 && rawGrowth < 150) {
+            const cappedGrowth = Math.max(-25, Math.min(40, rawGrowth));
+            const projectedEps = baseFwdEps * (1 + cappedGrowth / 100);
+            return {
+              eps: projectedEps,
+              label: `Est. FY${currentYear + 1} (Fwd EPS ${cappedGrowth >= 0 ? "+" : ""}${cappedGrowth.toFixed(1)}% growth)`,
+              isFallback: true
+            };
+          }
+        } catch (_) {}
+      }
 
       return null;
     }
@@ -526,13 +571,17 @@
 
     async function fetchFmp(ticker, key) {
       const [profileArr, ratiosArr] = await Promise.all([
-        fetchJson(`https://financialmodelingprep.com/api/v3/profile/${ticker}?apikey=${key}`),
-        fetchJson(`https://financialmodelingprep.com/api/v3/ratios-ttm/${ticker}?apikey=${key}`).catch(() => [])
+        fetchJson(`https://financialmodelingprep.com/stable/profile?symbol=${ticker}&apikey=${key}`).catch(() =>
+          fetchJson(`https://financialmodelingprep.com/api/v3/profile/${ticker}?apikey=${key}`)
+        ),
+        fetchJson(`https://financialmodelingprep.com/stable/ratios-ttm?symbol=${ticker}&apikey=${key}`).catch(() =>
+          fetchJson(`https://financialmodelingprep.com/api/v3/ratios-ttm/${ticker}?apikey=${key}`).catch(() => [])
+        )
       ]);
       const p = Array.isArray(profileArr) ? profileArr[0] : null;
       if (!p || !p.price) throw new Error("No data from FMP");
       const r = Array.isArray(ratiosArr) ? ratiosArr[0] : {};
-      const pe = parseFloat(r.priceEarningsRatioTTM);
+      const pe = parseFloat(r.priceToEarningsRatioTTM || r.priceEarningsRatioTTM);
 
       return {
         provider: "FMP",
@@ -685,11 +734,11 @@
         }
       }
 
-      const nextYrEpsData = await fetchNextYearAnnualEps(ticker, keys);
+      const nextYrEpsData = await fetchNextYearAnnualEps(ticker, keys, data.fwdEps);
       if (nextYrEpsData && nextYrEpsData.eps > 0) {
         data.fwdEps = nextYrEpsData.eps;
         data.epsLabel = nextYrEpsData.label;
-        data.epsIsFallback = false;
+        data.epsIsFallback = nextYrEpsData.isFallback;
         if (data.price > 0) {
           data.fwdPe = data.price / nextYrEpsData.eps;
         }
