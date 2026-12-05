@@ -6,7 +6,7 @@
   <title>12M Stock Valuator</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./styles.css" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#080d17" />
 </head>
 <body>
   <div class="container">
@@ -26,23 +26,23 @@
       <div class="api-grid">
         <div class="field">
           <label for="avKey">1. Alpha Vantage API Key (Reserved for Canadian .TRT / .TRV)</label>
-          <input type="text" id="avKey" value="ETC5ILM82TVY22KU" />
+          <input type="text" id="avKey" />
         </div>
         <div class="field">
           <label for="fhKey">2. Finnhub API Key (Primary US • 60 req/min)</label>
-          <input type="text" id="fhKey" value="dc9odehr01qrej0rsf30dc9odehr01qrej0rsf3g" />
+          <input type="text" id="fhKey" />
         </div>
         <div class="field">
           <label for="fmpKey">3. FMP API Key</label>
-          <input type="text" id="fmpKey" value="K8Mt6D5GMju7ewmwKBMC9Wj7LjmtORxi" />
+          <input type="text" id="fmpKey" />
         </div>
         <div class="field">
           <label for="tdKey">4. Twelve Data API Key (800 req/day)</label>
-          <input type="text" id="tdKey" value="596fa882df7a4387b30f745ba56ad264" />
+          <input type="text" id="tdKey" />
         </div>
         <div class="field">
           <label for="cfWorkerUrl">5. Cloudflare Worker URL (Yahoo Finance Canadian Fallback)</label>
-          <input type="text" id="cfWorkerUrl" value="https://stock-proxy.census2016survey.workers.dev" />
+          <input type="text" id="cfWorkerUrl" />
         </div>
       </div>
       <div class="btn-row">
@@ -52,7 +52,7 @@
     </details>
 
     <div class="search-bar">
-      <input type="text" id="tickerInput" value="FLUT" placeholder="Ticker (e.g. FLUT, T.TRT, NPI.TRT)" />
+      <input type="text" id="tickerInput" value="FLUT" placeholder="Ticker (e.g. FLUT, T.TRT, RY.TRT)" />
       <button type="button" id="evaluateBtn">Evaluate</button>
       <button type="button" class="secondary" id="refreshBtn" title="Refresh Live" aria-label="Refresh Live">↻</button>
     </div>
@@ -62,8 +62,6 @@
       <button type="button" class="quick-btn" data-ticker="FLUT">FLUT</button>
       <button type="button" class="quick-btn" data-ticker="T.TRT">T.TRT</button>
       <button type="button" class="quick-btn" data-ticker="RY.TRT">RY.TRT</button>
-      <button type="button" class="quick-btn" data-ticker="NPI.TRT">NPI.TRT</button>
-      <button type="button" class="quick-btn" data-ticker="ENB.TRT">ENB.TRT</button>
     </div>
 
     <div class="status-bar" id="statusBar">Ready.</div>
