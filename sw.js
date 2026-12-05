@@ -1,5 +1,12 @@
-const CACHE_NAME = "stock-valuator-v17";
-const ASSETS = ["./", "./index.html", "./manifest.json"];
+const CACHE_NAME = "stock-valuator-cache";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./tickers.js",
+  "./app.js",
+  "./manifest.json"
+];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -21,6 +28,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = event.request.url;
   if (
+    event.request.method !== "GET" ||
     url.includes("alphavantage.co") ||
     url.includes("twelvedata.com") ||
     url.includes("finnhub.io") ||
@@ -34,7 +42,17 @@ self.addEventListener("fetch", (event) => {
   ) {
     return;
   }
+
+  // Network-first strategy: always fetches latest files when online, falls back to cache offline
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((networkRes) => {
+        if (networkRes && networkRes.status === 200 && networkRes.type === "basic") {
+          const clone = networkRes.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return networkRes;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
