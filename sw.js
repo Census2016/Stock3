@@ -1,4 +1,4 @@
-const CACHE_NAME = "stock-valuator-v4";
+const CACHE_NAME = "stock-valuator-v5";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>12M Stock Valuator</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
@@ -20,207 +20,258 @@
       --red: #ef4444;
       --amber: #f59e0b;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
-      padding: 1.5rem 1rem 3rem;
+      line-height: 1.4;
+      padding: 0.85rem 0.75rem 2.5rem;
     }
-    .container { max-width: 820px; margin: 0 auto; }
+    .container { max-width: 600px; margin: 0 auto; }
+
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 1.25rem;
-      gap: 1rem;
-      flex-wrap: wrap;
+      margin-bottom: 0.85rem;
+      gap: 0.5rem;
     }
-    h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
     .badge {
-      font-size: 0.78rem;
-      padding: 0.25rem 0.65rem;
+      font-size: 0.72rem;
+      padding: 0.22rem 0.6rem;
       border-radius: 999px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--accent);
       font-weight: 600;
+      white-space: nowrap;
     }
+
     details.api-panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 0.75rem;
-      padding: 0.85rem 1rem;
-      margin-bottom: 1.25rem;
+      padding: 0.7rem 0.9rem;
+      margin-bottom: 0.85rem;
     }
     details.api-panel summary {
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 0.85rem;
       color: var(--text);
       user-select: none;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
-    .api-desc { font-size: 0.82rem; color: var(--muted); margin: 0.5rem 0 0.85rem; }
+    details.api-panel summary::-webkit-details-marker { display: none; }
+    details.api-panel summary::after {
+      content: "▼";
+      font-size: 0.7rem;
+      color: var(--muted);
+      transition: transform 0.2s;
+    }
+    details.api-panel[open] summary::after { transform: rotate(180deg); }
+
+    .api-desc { font-size: 0.78rem; color: var(--muted); margin: 0.5rem 0 0.75rem; }
     .api-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 0.75rem;
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
       margin-bottom: 0.75rem;
     }
     .field label {
       display: block;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--muted);
-      margin-bottom: 0.25rem;
+      margin-bottom: 0.2rem;
     }
     input[type="text"], input[type="number"] {
       width: 100%;
       background: var(--surface-alt);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 0.55rem 0.75rem;
-      border-radius: 0.5rem;
-      font-size: 0.92rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 0.55rem;
+      font-size: 1rem;
       outline: none;
     }
     input:focus { border-color: var(--accent); }
+
     button {
       background: var(--accent);
       color: #0f172a;
       border: none;
-      padding: 0.55rem 1rem;
-      border-radius: 0.5rem;
-      font-weight: 600;
+      padding: 0.6rem 0.95rem;
+      border-radius: 0.55rem;
+      font-weight: 700;
       font-size: 0.9rem;
       cursor: pointer;
-      transition: background 0.15s;
+      min-height: 44px;
+      transition: background 0.15s, transform 0.05s;
     }
+    button:active { transform: scale(0.98); }
     button:hover { background: var(--accent-hover); }
     button.secondary {
-      background: var(--surface-alt);
+      background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
+      padding: 0.6rem 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     button.secondary:hover { border-color: var(--accent); }
+
     .search-bar {
       display: flex;
-      gap: 0.6rem;
-      margin-bottom: 1.25rem;
-      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.65rem;
     }
     .search-bar input {
       flex: 1;
-      min-width: 160px;
+      min-width: 0;
       text-transform: uppercase;
       font-weight: 700;
       letter-spacing: 0.04em;
+      height: 44px;
     }
+
     .status-bar {
-      font-size: 0.82rem;
+      font-size: 0.76rem;
       color: var(--muted);
-      margin-bottom: 1rem;
-      min-height: 1.2rem;
+      margin-bottom: 0.75rem;
+      min-height: 1.1rem;
     }
     .status-bar.error { color: var(--red); }
+
     .company-header {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 0.75rem;
-      padding: 1rem 1.25rem;
-      margin-bottom: 1rem;
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.75rem;
     }
-    .company-title { font-size: 1.2rem; font-weight: 700; }
-    .company-meta { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+    .company-title { font-size: 1.1rem; font-weight: 700; }
+    .company-meta { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
     .peers-row {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-      margin-top: 0.75rem;
-      padding-top: 0.75rem;
+      gap: 0.4rem;
+      margin-top: 0.65rem;
+      padding-top: 0.65rem;
       border-top: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
     }
-    .peers-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .peers-row::-webkit-scrollbar { display: none; }
+    .peers-label { font-size: 0.75rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
     .peer-chip {
       font-size: 0.76rem;
-      padding: 0.2rem 0.55rem;
-      border-radius: 0.375rem;
+      padding: 0.25rem 0.6rem;
+      min-height: 30px;
+      border-radius: 999px;
       background: var(--surface-alt);
       border: 1px solid var(--border);
       color: var(--accent);
       cursor: pointer;
       font-weight: 600;
+      white-space: nowrap;
     }
-    .peer-chip:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 0.75rem;
-      margin-bottom: 1.25rem;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.6rem;
+      margin-bottom: 0.75rem;
     }
     .metric-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 0.75rem;
-      padding: 0.9rem 1rem;
+      padding: 0.75rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
-    .metric-label { font-size: 0.76rem; color: var(--muted); margin-bottom: 0.3rem; }
-    .metric-value { font-size: 1.2rem; font-weight: 700; }
-    .metric-sub { font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
+    .metric-card.full-span {
+      grid-column: span 2;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .metric-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 0.2rem; }
+    .metric-card.full-span .metric-label { margin-bottom: 0; font-size: 0.78rem; }
+    .metric-value { font-size: 1.12rem; font-weight: 700; }
+    .metric-sub { font-size: 0.68rem; color: var(--muted); margin-top: 0.15rem; }
+
+    .eps-card { border-color: rgba(56, 189, 248, 0.55); }
     .eps-input-wrap {
       display: flex;
       align-items: center;
-      gap: 0.35rem;
+      gap: 0.25rem;
     }
-    .eps-input-wrap span { font-weight: 700; color: var(--muted); }
+    .eps-input-wrap span { font-weight: 700; color: var(--muted); font-size: 1rem; }
     .eps-input-wrap input {
-      padding: 0.3rem 0.5rem;
+      padding: 0.25rem 0.45rem;
       font-size: 1.05rem;
       font-weight: 700;
       border-color: var(--accent);
+      height: 36px;
     }
+
+    .consensus-diff { font-size: 0.82rem; font-weight: 700; margin-left: 0.35rem; }
+    .consensus-diff.pos { color: var(--green); }
+    .consensus-diff.neg { color: var(--red); }
+
     .target-card {
       background: linear-gradient(145deg, #1e293b, #0f172a);
       border: 1px solid var(--accent);
       border-radius: 0.85rem;
-      padding: 1.35rem;
+      padding: 1rem;
     }
     .target-top {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
       flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
     }
-    .target-price { font-size: 2.1rem; font-weight: 800; color: var(--accent); }
-    .upside { font-size: 0.95rem; font-weight: 700; }
+    .target-price { font-size: 1.85rem; font-weight: 800; color: var(--accent); }
+    .upside { font-size: 0.9rem; font-weight: 700; }
     .upside.pos { color: var(--green); }
     .upside.neg { color: var(--red); }
+
     .slider-controls {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
       gap: 0.5rem;
-      margin-bottom: 0.5rem;
-      font-size: 0.88rem;
+      margin-bottom: 0.4rem;
+      font-size: 0.85rem;
     }
     .peer-mid-btn {
-      font-size: 0.78rem;
-      padding: 0.25rem 0.6rem;
+      font-size: 0.76rem;
+      padding: 0.3rem 0.65rem;
+      min-height: 34px;
       background: rgba(56, 189, 248, 0.15);
       color: var(--accent);
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
     input[type="range"] {
       width: 100%;
+      height: 28px;
       accent-color: var(--accent);
       cursor: pointer;
-      margin: 0.4rem 0 0.75rem;
+      margin: 0.25rem 0 0.5rem;
     }
-    .formula-note { font-size: 0.78rem; color: var(--muted); }
+    .formula-note { font-size: 0.72rem; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -249,13 +300,13 @@
           <input type="text" id="fmpKey" />
         </div>
       </div>
-      <button type="button" id="saveKeysBtn">Save Keys</button>
+      <button type="button" id="saveKeysBtn" style="width:100%;">Save Keys</button>
     </details>
 
     <div class="search-bar">
-      <input type="text" id="tickerInput" value="FLUT" placeholder="Enter ticker (e.g. FLUT, NEE, JPM, PG)" />
+      <input type="text" id="tickerInput" value="FLUT" placeholder="Ticker (e.g. FLUT, JPM)" />
       <button type="button" id="evaluateBtn">Evaluate</button>
-      <button type="button" class="secondary" id="refreshBtn">Refresh Live</button>
+      <button type="button" class="secondary" id="refreshBtn" title="Refresh Live" aria-label="Refresh Live">↻</button>
     </div>
 
     <div class="status-bar" id="statusBar"></div>
@@ -264,8 +315,8 @@
       <div class="company-title" id="companyName">-</div>
       <div class="company-meta">Sector: <span id="sectorName">-</span></div>
       <div class="peers-row" id="peersRow" style="display:none;">
-        <span class="peers-label">Discovered Peers:</span>
-        <div id="peerChips" style="display:flex;gap:0.4rem;flex-wrap:wrap;"></div>
+        <span class="peers-label">Peers:</span>
+        <div id="peerChips" style="display:flex;gap:0.4rem;"></div>
       </div>
     </div>
 
@@ -277,23 +328,27 @@
       <div class="metric-card">
         <div class="metric-label">Current Forward P/E</div>
         <div class="metric-value" id="currentFwdPe">-</div>
+        <div class="metric-sub">Price / Your Fwd EPS</div>
       </div>
-      <div class="metric-card">
-        <div class="metric-label">Implied Forward EPS (Editable)</div>
+      <div class="metric-card eps-card">
+        <div class="metric-label">Implied Forward EPS</div>
         <div class="eps-input-wrap">
           <span>$</span>
-          <input type="number" id="fwdEpsInput" step="0.01" placeholder="0.00" />
+          <input type="number" id="fwdEpsInput" step="0.01" inputmode="decimal" placeholder="0.00" />
         </div>
-        <div class="metric-sub" id="epsSourceNote">Auto-calculated or custom</div>
+        <div class="metric-sub" id="epsSourceNote">Editable</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Peer Historical Forward P/E</div>
+        <div class="metric-label">Peer Historical Fwd P/E</div>
         <div class="metric-value" id="peerFwdPe">-</div>
-        <div class="metric-sub" id="peerMethodNote">Sector & live peer blend</div>
+        <div class="metric-sub" id="peerMethodNote">Sector & peer blend</div>
       </div>
-      <div class="metric-card">
+      <div class="metric-card full-span">
         <div class="metric-label">Wall Street Consensus Target</div>
-        <div class="metric-value" id="consensusTarget">-</div>
+        <div>
+          <span class="metric-value" id="consensusTarget">-</span>
+          <span class="consensus-diff" id="consensusDiff"></span>
+        </div>
       </div>
     </div>
 
@@ -398,6 +453,41 @@
       return res.json();
     }
 
+    async function fetchConsensusFallback(ticker, keys) {
+      // 1. Try Finnhub Price Target endpoint
+      try {
+        const fhTarget = await fetchJson(`https://finnhub.io/api/v1/stock/price-target?symbol=${ticker}&token=${keys.fh}`);
+        if (fhTarget && fhTarget.targetMean > 0) return fhTarget.targetMean;
+        if (fhTarget && fhTarget.targetMedian > 0) return fhTarget.targetMedian;
+      } catch (_) {}
+
+      // 2. Try FMP Price Target Summary / Consensus endpoints
+      try {
+        const fmpSummary = await fetchJson(`https://financialmodelingprep.com/api/v4/price-target-summary?symbol=${ticker}&apikey=${keys.fmp}`);
+        if (Array.isArray(fmpSummary) && fmpSummary[0]) {
+          const val = parseFloat(fmpSummary[0].lastQuarterAvgPriceTarget || fmpSummary[0].lastYearAvgPriceTarget);
+          if (val > 0) return val;
+        }
+      } catch (_) {}
+
+      try {
+        const fmpConsensus = await fetchJson(`https://financialmodelingprep.com/api/v4/price-target-consensus?symbol=${ticker}&apikey=${keys.fmp}`);
+        if (Array.isArray(fmpConsensus) && fmpConsensus[0]) {
+          const val = parseFloat(fmpConsensus[0].targetConsensus || fmpConsensus[0].targetMedian);
+          if (val > 0) return val;
+        }
+      } catch (_) {}
+
+      // 3. Try Alpha Vantage Overview AnalystTargetPrice if not already used
+      try {
+        const avOv = await fetchJson(`https://www.alphavantage.co/query?function=OVERVIEW&symbol=${ticker}&apikey=${keys.av}`);
+        const val = parseFloat(avOv.AnalystTargetPrice);
+        if (val > 0) return val;
+      } catch (_) {}
+
+      return null;
+    }
+
     async function fetchAlphaVantage(ticker, key) {
       const [quoteRes, overviewRes] = await Promise.all([
         fetchJson(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${ticker}&apikey=${key}`),
@@ -438,6 +528,7 @@
       const m = (metric && metric.metric) || {};
       const fwdPe = parseFloat(m.forwardPE || m.peNormalizedAnnual || m.peTTM);
       const eps = parseFloat(m.epsNormalizedAnnual || m.epsTTM);
+      const targetVal = target && (target.targetMean > 0 ? target.targetMean : (target.targetMedian > 0 ? target.targetMedian : null));
 
       return {
         provider: "Finnhub",
@@ -447,7 +538,7 @@
         price: quote.c,
         fwdPe: fwdPe > 0 ? fwdPe : null,
         fwdEps: (quote.c && fwdPe > 0) ? quote.c / fwdPe : (eps > 0 ? eps : null),
-        consensus: target && target.targetMean > 0 ? target.targetMean : null
+        consensus: targetVal
       };
     }
 
@@ -518,7 +609,7 @@
       const livePeerMed = median(peerPes);
 
       let finalPeerPe = baseline.pe;
-      let methodNote = `${baseline.label} historical avg`;
+      let methodNote = `${baseline.label} avg`;
 
       if (livePeerMed !== null) {
         finalPeerPe = Number((livePeerMed * 0.7 + baseline.pe * 0.3).toFixed(1));
@@ -559,6 +650,16 @@
       const mult = parseFloat(el("multipleSlider").value);
       el("selectedMultipleText").textContent = `${mult.toFixed(1)}x`;
 
+      // Dynamically recalculate Current Forward P/E from Current Price / Implied Forward EPS
+      if (state.price && state.price > 0 && !isNaN(eps) && eps > 0) {
+        const dynamicFwdPe = state.price / eps;
+        el("currentFwdPe").textContent = `${dynamicFwdPe.toFixed(1)}x`;
+      } else if (state.fwdPe && state.fwdPe > 0) {
+        el("currentFwdPe").textContent = `${state.fwdPe.toFixed(1)}x`;
+      } else {
+        el("currentFwdPe").textContent = "-";
+      }
+
       if (!isNaN(eps) && eps > 0 && !isNaN(mult)) {
         const target = eps * mult;
         el("targetPrice").textContent = `$${target.toFixed(2)}`;
@@ -581,17 +682,17 @@
       if (!ticker) return;
       el("tickerInput").value = ticker;
 
-      const cacheKey = `sv_cache_${ticker}`;
+      const cacheKey = `sv_cache_v2_${ticker}`;
       if (!forceLive) {
         const cached = sessionStorage.getItem(cacheKey);
         if (cached) {
           applyData(JSON.parse(cached));
-          setStatus(`Loaded cached valuation for ${ticker}. Click "Refresh Live" for latest.`);
+          setStatus(`Loaded cached valuation for ${ticker}. Tap ↻ for live.`);
           return;
         }
       }
 
-      setStatus(`Evaluating ${ticker} and discovering sector peers...`);
+      setStatus(`Evaluating ${ticker}, consensus targets & peers...`);
       const keys = getKeys();
       let data = null;
 
@@ -610,7 +711,12 @@
         }
       }
 
-      const peerInfo = await discoverPeersAndPe(ticker, data.sector, data.industry, keys);
+      const [peerInfo, fallbackConsensus] = await Promise.all([
+        discoverPeersAndPe(ticker, data.sector, data.industry, keys),
+        data.consensus ? Promise.resolve(data.consensus) : fetchConsensusFallback(ticker, keys)
+      ]);
+
+      data.consensus = fallbackConsensus;
       data.peers = peerInfo.peers;
       data.peerPe = peerInfo.peerPe;
       data.methodNote = peerInfo.methodNote;
@@ -635,13 +741,26 @@
       el("sectorName").textContent = sectorDisplay || "Unknown";
 
       el("currentPrice").textContent = data.price ? `$${data.price.toFixed(2)}` : "-";
-      el("currentFwdPe").textContent = data.fwdPe ? `${data.fwdPe.toFixed(1)}x` : "-";
       el("fwdEpsInput").value = data.fwdEps ? data.fwdEps.toFixed(2) : "";
-      el("epsSourceNote").textContent = data.fwdEps ? "Editable (from market data)" : "Enter custom Forward EPS";
+      el("epsSourceNote").textContent = data.fwdEps ? "Editable (market est.)" : "Enter custom EPS";
 
       el("peerFwdPe").textContent = `${state.peerPe.toFixed(1)}x`;
       el("peerMethodNote").textContent = data.methodNote || "Sector benchmark";
-      el("consensusTarget").textContent = data.consensus ? `$${data.consensus.toFixed(2)}` : "-";
+
+      if (data.consensus && data.consensus > 0) {
+        el("consensusTarget").textContent = `$${data.consensus.toFixed(2)}`;
+        if (data.price && data.price > 0) {
+          const cDiff = ((data.consensus - data.price) / data.price) * 100;
+          const sign = cDiff >= 0 ? "+" : "";
+          el("consensusDiff").textContent = `(${sign}${cDiff.toFixed(1)}%)`;
+          el("consensusDiff").className = `consensus-diff ${cDiff >= 0 ? "pos" : "neg"}`;
+        } else {
+          el("consensusDiff").textContent = "";
+        }
+      } else {
+        el("consensusTarget").textContent = "N/A";
+        el("consensusDiff").textContent = "";
+      }
 
       renderPeers(data.peers || []);
 
