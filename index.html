@@ -91,7 +91,7 @@
       color: var(--muted);
       margin-bottom: 0.2rem;
     }
-    input[type="text"], input[type="number"] {
+    input[type="text"], input[type="number"], select {
       width: 100%;
       background: var(--surface-alt);
       border: 1px solid var(--border);
@@ -101,7 +101,7 @@
       font-size: 1rem;
       outline: none;
     }
-    input:focus { border-color: var(--accent); }
+    input:focus, select:focus { border-color: var(--accent); }
 
     .btn-row { display: flex; gap: 0.5rem; }
     button {
@@ -178,7 +178,31 @@
       margin-bottom: 0.75rem;
     }
     .company-title { font-size: 1.1rem; font-weight: 700; }
-    .company-meta { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+    .company-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .sector-select {
+      width: auto;
+      min-width: 175px;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 0.45rem;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .sector-select.unknown-highlight {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
     .peers-row {
       display: flex;
       align-items: center;
@@ -358,7 +382,24 @@
 
     <div class="company-header">
       <div class="company-title" id="companyName">-</div>
-      <div class="company-meta">Sector: <span id="sectorName">-</span></div>
+      <div class="company-meta">
+        <span>Sector:</span>
+        <select id="sectorSelect" class="sector-select" aria-label="Select Sector">
+          <option value="Unknown">Unknown (Select Sector...)</option>
+          <option value="Utilities">Utilities</option>
+          <option value="Telecoms & Comm.">Telecoms &amp; Comm.</option>
+          <option value="Financials">Financials</option>
+          <option value="Consumer Staples">Consumer Staples</option>
+          <option value="Consumer Discretionary">Consumer Discretionary</option>
+          <option value="Technology">Technology</option>
+          <option value="Healthcare">Healthcare</option>
+          <option value="Industrials">Industrials</option>
+          <option value="Energy">Energy</option>
+          <option value="Real Estate">Real Estate</option>
+          <option value="Materials">Materials</option>
+        </select>
+        <span id="industryBadge" style="font-size:0.74rem;color:var(--muted);"></span>
+      </div>
       <div class="peers-row" id="peersRow" style="display:none;">
         <span class="peers-label">Peers:</span>
         <div id="peerChips" style="display:flex;gap:0.4rem;"></div>
@@ -441,24 +482,95 @@
       "CNR.TRT": { name: "Canadian National Railway", sector: "Industrials", industry: "Transportation", usPeer: "CNI", peers: ["CP.TRT", "WCN.TRT", "TFII.TRT"] },
       "CP.TRT": { name: "Canadian Pacific Kansas City", sector: "Industrials", industry: "Transportation", usPeer: "CP", peers: ["CNR.TRT", "WCN.TRT", "TFII.TRT"] },
       "ATD.TRT": { name: "Alimentation Couche-Tard", sector: "Consumer Defensive", industry: "Retail", usPeer: "", peers: ["DOL.TRT", "L.TRT", "MRU.TRT", "EMP-A.TRT"] },
-      "DOL.TRT": { name: "Dollarama Inc.", sector: "Consumer Defensive", industry: "Retail", usPeer: "", peers: ["ATD.TRT", "L.TRT", "CTC-A.TRT"] }
+      "DOL.TRT": { name: "Dollarama Inc.", sector: "Consumer Defensive", industry: "Retail", usPeer: "", peers: ["ATD.TRT", "L.TRT", "CTC-A.TRT"] },
+      "AQN.TRT": { name: "Algonquin Power & Utilities Corp.", sector: "Utilities", industry: "Electric & Water Utilities", usPeer: "AQN", peers: ["FTS.TRT", "EMA.TRT", "H.TRT", "CPX.TRT"] },
+      "FTS.TRT": { name: "Fortis Inc.", sector: "Utilities", industry: "Electric & Gas Utilities", usPeer: "FTS", peers: ["EMA.TRT", "H.TRT", "AQN.TRT", "CU.TRT"] },
+      "EMA.TRT": { name: "Emera Incorporated", sector: "Utilities", industry: "Electric Utilities", usPeer: "", peers: ["FTS.TRT", "H.TRT", "AQN.TRT", "CU.TRT"] },
+      "H.TRT": { name: "Hydro One Limited", sector: "Utilities", industry: "Electric Utilities", usPeer: "", peers: ["FTS.TRT", "EMA.TRT", "AQN.TRT", "CU.TRT"] }
     };
 
     const SECTOR_BENCHMARKS = [
-      { keys: ["utility", "utilities", "electric", "water", "gas"], pe: 16.5, label: "Utilities" },
-      { keys: ["telecom", "communication", "wireless", "media", "broadcasting"], pe: 13.5, label: "Telecoms & Comm." },
-      { keys: ["financial", "bank", "insurance", "capital markets", "credit"], pe: 13.5, label: "Financials" },
-      { keys: ["consumer defensive", "consumer staples", "food", "beverage", "household", "tobacco"], pe: 20.5, label: "Consumer Staples" },
-      { keys: ["consumer cyclical", "consumer discretionary", "retail", "gaming", "gambling", "hospitality", "apparel", "auto"], pe: 19.5, label: "Consumer Discretionary" },
-      { keys: ["technology", "software", "semiconductor", "it services", "hardware"], pe: 26.5, label: "Technology" },
-      { keys: ["healthcare", "biotech", "pharmaceutical", "medical"], pe: 18.5, label: "Healthcare" },
-      { keys: ["industrial", "aerospace", "defense", "machinery", "transportation"], pe: 19.0, label: "Industrials" },
-      { keys: ["energy", "oil", "gas & consumable"], pe: 12.0, label: "Energy" },
-      { keys: ["real estate", "reit"], pe: 17.5, label: "Real Estate" },
-      { keys: ["basic materials", "materials", "chemicals", "mining", "metals"], pe: 15.5, label: "Materials" }
+      {
+        keys: ["utility", "utilities", "electric", "water", "power", "renewable"],
+        pe: 16.5,
+        label: "Utilities",
+        cadPeers: ["FTS.TRT", "EMA.TRT", "H.TRT", "AQN.TRT", "CU.TRT"],
+        usPeers: ["NEE", "DUK", "SO", "D", "AEP"]
+      },
+      {
+        keys: ["telecom", "communication", "wireless", "media", "broadcasting"],
+        pe: 13.5,
+        label: "Telecoms & Comm.",
+        cadPeers: ["T.TRT", "BCE.TRT", "RCI-B.TRT", "QBR-B.TRT"],
+        usPeers: ["VZ", "T", "TMUS", "CMCSA", "DIS"]
+      },
+      {
+        keys: ["financial", "bank", "insurance", "capital markets", "credit"],
+        pe: 13.5,
+        label: "Financials",
+        cadPeers: ["RY.TRT", "TD.TRT", "BMO.TRT", "BNS.TRT", "CM.TRT"],
+        usPeers: ["JPM", "BAC", "WFC", "GS", "MS"]
+      },
+      {
+        keys: ["consumer defensive", "consumer staples", "food", "beverage", "household", "tobacco"],
+        pe: 20.5,
+        label: "Consumer Staples",
+        cadPeers: ["ATD.TRT", "L.TRT", "MRU.TRT", "EMP-A.TRT", "SAP.TRT"],
+        usPeers: ["PG", "KO", "PEP", "WMT", "COST"]
+      },
+      {
+        keys: ["consumer cyclical", "consumer discretionary", "retail", "gaming", "gambling", "hospitality", "apparel", "auto"],
+        pe: 19.5,
+        label: "Consumer Discretionary",
+        cadPeers: ["DOL.TRT", "CTC-A.TRT", "QSR.TRT", "ATZ.TRT", "MG.TRT"],
+        usPeers: ["AMZN", "HD", "MCD", "NKE", "LOW"]
+      },
+      {
+        keys: ["technology", "software", "semiconductor", "it services", "hardware"],
+        pe: 26.5,
+        label: "Technology",
+        cadPeers: ["SHOP.TRT", "CSU.TRT", "OTEX.TRT", "DSG.TRT", "LSPD.TRT"],
+        usPeers: ["MSFT", "AAPL", "NVDA", "CRM", "ADBE"]
+      },
+      {
+        keys: ["healthcare", "biotech", "pharmaceutical", "medical"],
+        pe: 18.5,
+        label: "Healthcare",
+        cadPeers: ["BHC.TRT", "SIA.TRT", "EXE.TRT", "WELL.TRT"],
+        usPeers: ["UNH", "JNJ", "LLY", "ABBV", "MRK"]
+      },
+      {
+        keys: ["industrial", "aerospace", "defense", "machinery", "transportation"],
+        pe: 19.0,
+        label: "Industrials",
+        cadPeers: ["CNR.TRT", "CP.TRT", "WCN.TRT", "TFII.TRT", "CAE.TRT"],
+        usPeers: ["UNP", "CAT", "HON", "GE", "UPS"]
+      },
+      {
+        keys: ["energy", "oil", "gas & consumable", "midstream", "pipeline"],
+        pe: 12.0,
+        label: "Energy",
+        cadPeers: ["ENB.TRT", "TRP.TRT", "CNQ.TRT", "SU.TRT", "CVE.TRT"],
+        usPeers: ["XOM", "CVX", "COP", "SLB", "EOG"]
+      },
+      {
+        keys: ["real estate", "reit"],
+        pe: 17.5,
+        label: "Real Estate",
+        cadPeers: ["REI-UN.TRT", "CAR-UN.TRT", "GRT-UN.TRT", "SRU-UN.TRT", "FCR-UN.TRT"],
+        usPeers: ["PLD", "AMT", "EQIX", "SPG", "O"]
+      },
+      {
+        keys: ["basic materials", "materials", "chemicals", "mining", "metals", "gold"],
+        pe: 15.5,
+        label: "Materials",
+        cadPeers: ["NTR.TRT", "AEM.TRT", "ABX.TRT", "TECK-B.TRT", "FM.TRT"],
+        usPeers: ["LIN", "APD", "NEM", "FCX", "NUE"]
+      }
     ];
 
     let state = {
+      ticker: "",
       price: null,
       fwdPe: null,
       fwdEps: null,
@@ -534,7 +646,7 @@
           return entry;
         }
       }
-      return { pe: 18.5, label: "Market Average" };
+      return { pe: 18.5, label: "Unknown", cadPeers: [], usPeers: [] };
     }
 
     function median(arr) {
@@ -715,26 +827,36 @@
       return null;
     }
 
-    async function discoverPeersAndPe(ticker, sector, industry, keys) {
+    async function discoverPeersAndPe(ticker, sector, industry, keys, isManualOverride) {
       const baseline = getSectorBaseline(sector, industry);
-      if (isCanadianTicker(ticker)) {
-        const known = TSX_META[ticker];
+      const isCad = isCanadianTicker(ticker);
+
+      if (isCad) {
+        const known = (!isManualOverride && TSX_META[ticker]) ? TSX_META[ticker] : null;
+        const sectorPeers = (baseline.cadPeers || []).filter(function(s) { return s !== ticker; });
+        const peers = known ? known.peers : sectorPeers;
         return {
-          peers: known ? known.peers : [],
+          peers: peers,
           peerPe: baseline.pe,
-          methodNote: baseline.label + " avg"
+          methodNote: baseline.label === "Unknown" ? "Market Average avg" : (baseline.label + " avg")
         };
       }
 
       let rawPeers = [];
-      try {
-        const fhPeers = await fetchJson("https://finnhub.io/api/v1/stock/peers?symbol=" + encodeURIComponent(ticker) + "&token=" + encodeURIComponent(keys.fh), 5500);
-        if (Array.isArray(fhPeers)) rawPeers = fhPeers;
-      } catch (e) {}
+      if (!isManualOverride) {
+        try {
+          const fhPeers = await fetchJson("https://finnhub.io/api/v1/stock/peers?symbol=" + encodeURIComponent(ticker) + "&token=" + encodeURIComponent(keys.fh), 5500);
+          if (Array.isArray(fhPeers)) rawPeers = fhPeers;
+        } catch (e) {}
+      }
 
-      const cleanPeers = Array.from(new Set(rawPeers))
+      let cleanPeers = Array.from(new Set(rawPeers))
         .filter(function(s) { return s && s !== ticker && s.indexOf(".") === -1; })
         .slice(0, 5);
+
+      if (!cleanPeers.length && baseline.usPeers && baseline.usPeers.length) {
+        cleanPeers = baseline.usPeers.filter(function(s) { return s !== ticker; }).slice(0, 5);
+      }
 
       const peerPes = [];
       await Promise.all(
@@ -750,7 +872,7 @@
 
       const livePeerMed = median(peerPes);
       let finalPeerPe = baseline.pe;
-      let methodNote = baseline.label + " avg";
+      let methodNote = baseline.label === "Unknown" ? "Market Average avg" : (baseline.label + " avg");
 
       if (livePeerMed !== null) {
         finalPeerPe = Number((livePeerMed * 0.7 + baseline.pe * 0.3).toFixed(1));
@@ -786,6 +908,23 @@
       });
     }
 
+    function applyPeerValuation(peerInfo) {
+      state.peerPe = peerInfo.peerPe || 18.5;
+      el("peerFwdPe").textContent = state.peerPe.toFixed(1) + "x";
+      el("peerMethodNote").textContent = peerInfo.methodNote || "Sector benchmark";
+      renderPeers(peerInfo.peers || []);
+
+      const slider = el("multipleSlider");
+      const minMult = Math.max(4, Math.floor(state.peerPe * 0.5));
+      const maxMult = Math.max(30, Math.ceil(state.peerPe * 1.8));
+      slider.min = minMult;
+      slider.max = maxMult;
+      slider.value = state.peerPe.toFixed(1);
+
+      el("applyPeerMidBtn").textContent = "Peer mid: " + state.peerPe.toFixed(1) + "x";
+      updateValuation();
+    }
+
     function updateValuation() {
       const eps = parseFloat(el("fwdEpsInput").value);
       const mult = parseFloat(el("multipleSlider").value);
@@ -818,6 +957,7 @@
     }
 
     function applyData(data) {
+      state.ticker = data.ticker || el("tickerInput").value.trim().toUpperCase();
       state.price = data.price;
       state.fwdPe = data.fwdPe;
       state.fwdEps = data.fwdEps;
@@ -832,17 +972,18 @@
 
       el("providerBadge").textContent = data.provider;
       el("companyName").textContent = data.name || "-";
-      const sectorDisplay = [data.sector, data.industry && data.industry !== data.sector ? data.industry : ""]
-        .filter(Boolean)
-        .join(" • ");
-      el("sectorName").textContent = sectorDisplay || "Unknown";
+
+      const baseline = getSectorBaseline(data.sector, data.industry);
+      const sectorSelect = el("sectorSelect");
+      sectorSelect.value = baseline.label;
+      sectorSelect.className = baseline.label === "Unknown" ? "sector-select unknown-highlight" : "sector-select";
+
+      const indBadge = el("industryBadge");
+      indBadge.textContent = (data.industry && data.industry !== baseline.label) ? ("• " + data.industry) : "";
 
       el("currentPrice").textContent = data.price ? "$" + data.price.toFixed(2) : "-";
       el("fwdEpsInput").value = data.fwdEps ? data.fwdEps.toFixed(2) : "";
       el("epsSourceNote").textContent = data.fwdEps ? "Editable (market est.)" : "Enter custom EPS";
-
-      el("peerFwdPe").textContent = state.peerPe.toFixed(1) + "x";
-      el("peerMethodNote").textContent = data.methodNote || "Sector benchmark";
 
       if (data.consensus && data.consensus > 0) {
         el("consensusTarget").textContent = "$" + data.consensus.toFixed(2);
@@ -860,17 +1001,43 @@
         el("consensusDiff").textContent = "";
       }
 
-      renderPeers(data.peers || []);
+      applyPeerValuation({
+        peers: data.peers || [],
+        peerPe: state.peerPe,
+        methodNote: data.methodNote || "Sector benchmark"
+      });
+    }
 
-      const slider = el("multipleSlider");
-      const minMult = Math.max(4, Math.floor(state.peerPe * 0.5));
-      const maxMult = Math.max(30, Math.ceil(state.peerPe * 1.8));
-      slider.min = minMult;
-      slider.max = maxMult;
-      slider.value = state.peerPe.toFixed(1);
+    async function handleManualSectorChange() {
+      const selectedSector = el("sectorSelect").value;
+      const sectorSelect = el("sectorSelect");
+      sectorSelect.className = selectedSector === "Unknown" ? "sector-select unknown-highlight" : "sector-select";
+      el("industryBadge").textContent = selectedSector !== "Unknown" ? "• Manual selection" : "";
 
-      el("applyPeerMidBtn").textContent = "Peer mid: " + state.peerPe.toFixed(1) + "x";
-      updateValuation();
+      const ticker = state.ticker || normalizeTicker(el("tickerInput").value);
+      if (!ticker) return;
+
+      const keys = getKeys();
+      setStatus("Finding comparable peers for " + selectedSector + "...", false);
+
+      const peerInfo = await discoverPeersAndPe(ticker, selectedSector, "", keys, true);
+      applyPeerValuation(peerInfo);
+
+      try {
+        const cacheKey = "sv_cache_v16_" + ticker;
+        const cachedRaw = sessionStorage.getItem(cacheKey);
+        if (cachedRaw) {
+          const cachedObj = JSON.parse(cachedRaw);
+          cachedObj.sector = selectedSector;
+          cachedObj.industry = "Manual selection";
+          cachedObj.peers = peerInfo.peers;
+          cachedObj.peerPe = peerInfo.peerPe;
+          cachedObj.methodNote = peerInfo.methodNote;
+          sessionStorage.setItem(cacheKey, JSON.stringify(cachedObj));
+        }
+      } catch (e) {}
+
+      setStatus("Updated peers & multiple using " + selectedSector + ".", false);
     }
 
     async function evaluateStock(forceLive) {
@@ -880,7 +1047,7 @@
       const ticker = normalizeTicker(rawInput);
       el("tickerInput").value = ticker;
 
-      const cacheKey = "sv_cache_v15_" + ticker;
+      const cacheKey = "sv_cache_v16_" + ticker;
       if (!forceLive) {
         try {
           const cached = sessionStorage.getItem(cacheKey);
@@ -936,8 +1103,9 @@
         return;
       }
 
+      data.ticker = ticker;
       const extras = await Promise.all([
-        discoverPeersAndPe(ticker, data.sector, data.industry, keys),
+        discoverPeersAndPe(ticker, data.sector, data.industry, keys, false),
         data.consensus ? Promise.resolve(data.consensus) : fetchConsensusFallback(ticker, keys)
       ]);
 
@@ -992,6 +1160,8 @@
           evaluateStock(false);
         }
       });
+
+      el("sectorSelect").addEventListener("change", handleManualSectorChange);
 
       document.querySelectorAll(".quick-btn").forEach(function(btn) {
         btn.addEventListener("click", function() {
