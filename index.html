@@ -2,210 +2,423 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
-  <title>12-Month Stock Valuator</title>
+  <title>12M Stock Valuator</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
       --accent: #38bdf8;
-      --accent-dark: #0284c7;
+      --accent-soft: rgba(56, 189, 248, 0.15);
       --text: #f8fafc;
       --muted: #94a3b8;
       --border: #334155;
-      --positive: #4ade80;
-      --negative: #f87171;
+      --green: #4ade80;
+      --red: #f87171;
+      --amber: #fbbf24;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; display: flex; justify-content: center; }
-    .container { width: 100%; max-width: 480px; }
-    h1 { font-size: 1.4rem; margin: 0 0 14px 0; }
-    .search-box { display: flex; gap: 8px; margin-bottom: 12px; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    .app { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
+    header { display: flex; justify-content: space-between; align-items: center; }
+    h1 { font-size: 1.25rem; margin: 0; }
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .search-row { display: flex; gap: 8px; }
     input[type="text"] {
-      flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--card); color: var(--text); font-size: 1rem; text-transform: uppercase;
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
     }
-    button {
-      padding: 12px 18px; border-radius: 8px; border: none; background: var(--accent);
-      color: #0f172a; font-weight: 700; font-size: 1rem; cursor: pointer;
+    input[type="text"]:focus { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      border: none;
+      padding: 0 18px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      cursor: pointer;
     }
-    button:active { background: var(--accent-dark); }
-    .key-toggle { font-size: 0.8rem; color: var(--muted); cursor: pointer; text-decoration: underline; margin-bottom: 12px; display: inline-block; }
-    .key-box { display: none; margin-bottom: 14px; background: var(--card); padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
-    .key-box input { width: 100%; margin-top: 6px; text-transform: none; font-size: 0.9rem; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-    .card h2 { font-size: 1.1rem; margin: 0 0 4px 0; }
-    .sector { font-size: 0.8rem; color: var(--muted); margin-bottom: 12px; }
-    .row { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--border); font-size: 0.95rem; }
-    .row:first-of-type { border-top: none; }
+    button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); }
+    .clear-cache {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-decoration: underline;
+      cursor: pointer;
+      margin-left: auto;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+    .row:last-child { border-bottom: none; padding-bottom: 0; }
+    .label { color: var(--muted); }
     .val { font-weight: 600; }
-    .target-card { background: linear-gradient(135deg, #1e293b 0%, #0c4a6e 100%); border-color: var(--accent); }
-    .big-price { font-size: 2rem; font-weight: 800; margin: 6px 0; }
-    .pos { color: var(--positive); }
-    .neg { color: var(--negative); }
-    input[type="range"] { width: 100%; margin: 10px 0; accent-color: var(--accent); }
-    .formula { font-size: 0.8rem; color: var(--muted); }
-    .status { font-size: 0.9rem; color: var(--accent); margin-bottom: 10px; display: none; }
-    .error { color: var(--negative); font-size: 0.9rem; margin-bottom: 10px; display: none; }
+    .target-box {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .big-price { font-size: 1.85rem; font-weight: 800; margin: 4px 0; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    input[type="range"] { width: 100%; margin: 10px 0 4px; accent-color: var(--accent); }
+    .small { font-size: 0.8rem; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--amber);
+    }
+    .cache-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .refresh-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .error { color: var(--red); font-size: 0.9rem; margin: 0; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>12-Month Stock Valuator</h1>
+  <div class="app">
+    <header>
+      <h1>12M Stock Valuator</h1>
+      <button class="icon-btn" id="toggleSettings">API Key</button>
+    </header>
 
-    <div class="search-box">
-      <input type="text" id="tickerInput" placeholder="Ticker (e.g. FLUT)" value="FLUT" />
-      <button id="evalBtn">Evaluate</button>
+    <div class="card hidden" id="settingsCard">
+      <div class="small" style="margin-bottom:8px;">Alpha Vantage API Key (saved locally in browser)</div>
+      <div class="search-row">
+        <input type="text" id="apiKeyInput" placeholder="Enter Alpha Vantage Key" />
+        <button class="primary" id="saveKeyBtn">Save</button>
+      </div>
     </div>
 
-    <span class="key-toggle" id="toggleKey">API Key Settings</span>
-    <div class="key-box" id="keyBox">
-      <label for="apiKeyInput" style="font-size:0.85rem;color:var(--muted);">Alpha Vantage API Key (saved locally in browser):</label>
-      <input type="text" id="apiKeyInput" value="ETC5ILM82TVY22KU" />
+    <div class="card">
+      <div class="search-row">
+        <input type="text" id="tickerInput" value="FLUT" placeholder="Symbol (e.g. FLUT, AAPL)" autocapitalize="characters" />
+        <button class="primary" id="evalBtn">Evaluate</button>
+      </div>
+      <div class="chips-wrap hidden" id="recentChips"></div>
+      <p class="error hidden" id="errorText" style="margin-top:10px;"></p>
     </div>
 
-    <div class="status" id="statusMsg">Fetching live data & estimates...</div>
-    <div class="error" id="errorMsg"></div>
-
-    <div id="results" style="display:none;">
-      <div class="card">
-        <h2 id="companyName">-</h2>
-        <div class="sector" id="companySector">Sector: -</div>
-        <div class="row"><span>Current Price</span><span class="val" id="curPrice">-</span></div>
-        <div class="row"><span>Current Forward P/E</span><span class="val" id="fwdPE">-</span></div>
-        <div class="row"><span>Implied Forward EPS</span><span class="val" id="fwdEps">-</span></div>
-        <div class="row"><span>Peer Historical Forward P/E</span><span class="val" id="peerRange">-</span></div>
-        <div class="row"><span>Analyst Consensus Target</span><span class="val" id="wsTarget">-</span></div>
+    <div class="card hidden" id="metricsCard">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+        <div>
+          <div id="companyName" style="font-weight:700; font-size:1.05rem;"></div>
+          <div id="companySector" class="small" style="margin-top:2px;"></div>
+        </div>
+        <span id="peerBadge" class="badge"></span>
       </div>
 
-      <div class="card target-card" id="calcCard">
-        <h2>Your 12-Month Price Target</h2>
-        <div class="big-price" id="targetDisplay">$0.00</div>
-        <div style="font-size:0.95rem;">Selected Forward P/E Multiple: <strong id="multLabel">18.0x</strong></div>
-        <input type="range" id="multSlider" min="8" max="35" step="0.5" value="18" />
-        <div class="formula" id="formulaText">Formula: Forward EPS × Target Multiple</div>
+      <div style="margin-top:10px;">
+        <div class="row"><span class="label">Current Price</span><span class="val" id="curPrice"></span></div>
+        <div class="row"><span class="label">Current Forward P/E</span><span class="val" id="fwdPe"></span></div>
+        <div class="row"><span class="label">Implied Forward EPS</span><span class="val" id="fwdEps"></span></div>
+        <div class="row"><span class="label">Peer Historical Forward P/E</span><span class="val" id="peerRange"></span></div>
+        <div class="row"><span class="label">Analyst Consensus Target</span><span class="val" id="wsTarget"></span></div>
       </div>
+
+      <div class="cache-bar">
+        <span class="small" id="cacheStatus"></span>
+        <button class="refresh-btn" id="forceRefreshBtn">Refresh Live</button>
+      </div>
+    </div>
+
+    <div class="card target-box hidden" id="calcCard">
+      <div class="small" style="color:var(--text); font-weight:600;">12-Month Price Target</div>
+      <div class="big-price" id="targetPrice"></div>
+      <div class="small" style="color:var(--text); margin-top:6px;">
+        Target Forward P/E Multiple: <strong id="multLabel">18.0x</strong>
+      </div>
+      <input type="range" id="multSlider" min="6" max="40" step="0.5" value="18" />
+      <div class="small" id="formulaNote"></div>
     </div>
   </div>
 
   <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
-    }
+    const DEFAULT_KEY = "ETC5ILM82TVY22KU";
+    const CACHE_PREFIX = "sv_cache_v1_";
+    const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+    let activeEps = 0;
+    let activePrice = 0;
+    let activeSymbol = "";
 
-    const tickerInput = document.getElementById("tickerInput");
-    const evalBtn = document.getElementById("evalBtn");
     const apiKeyInput = document.getElementById("apiKeyInput");
-    const statusMsg = document.getElementById("statusMsg");
-    const errorMsg = document.getElementById("errorMsg");
-    const resultsDiv = document.getElementById("results");
-    const multSlider = document.getElementById("multSlider");
+    apiKeyInput.value = localStorage.getItem("av_api_key") || DEFAULT_KEY;
 
-    const savedKey = localStorage.getItem("av_api_key");
-    if (savedKey) apiKeyInput.value = savedKey;
-    apiKeyInput.addEventListener("change", () => {
-      localStorage.setItem("av_api_key", apiKeyInput.value.trim());
-    });
+    document.getElementById("toggleSettings").onclick = () => {
+      document.getElementById("settingsCard").classList.toggle("hidden");
+    };
 
-    document.getElementById("toggleKey").addEventListener("click", () => {
-      const box = document.getElementById("keyBox");
-      box.style.display = box.style.display === "block" ? "none" : "block";
-    });
+    document.getElementById("saveKeyBtn").onclick = () => {
+      const val = apiKeyInput.value.trim();
+      if (val) {
+        localStorage.setItem("av_api_key", val);
+        document.getElementById("settingsCard").classList.add("hidden");
+      }
+    };
 
-    let currentStock = null;
-
-    function getSectorPeerRange(sector) {
+    function getPeerRange(sector) {
       const s = (sector || "").toUpperCase();
-      if (s.includes("TECHNOLOGY")) return [22, 32];
-      if (s.includes("CONSUMER CYCLICAL") || s.includes("CONSUMER DISCRETIONARY")) return [15, 22];
-      if (s.includes("HEALTHCARE")) return [16, 24];
-      if (s.includes("FINANCIAL")) return [10, 15];
+      if (s.includes("TECH")) return [22, 32];
+      if (s.includes("CONSUMER CYCLICAL") || s.includes("DISCRETIONARY")) return [15, 22];
+      if (s.includes("HEALTH")) return [16, 24];
+      if (s.includes("FINANC")) return [10, 15];
       if (s.includes("ENERGY")) return [9, 14];
-      if (s.includes("INDUSTRIAL")) return [16, 22];
-      if (s.includes("COMMUNICATION")) return [14, 21];
+      if (s.includes("INDUSTR")) return [16, 22];
+      if (s.includes("COMMUN")) return [14, 21];
       return [14, 20];
     }
 
-    function updateCalculator() {
-      if (!currentStock || currentStock.impliedEps <= 0) return;
-      const mult = parseFloat(multSlider.value);
-      const target = currentStock.impliedEps * mult;
-      const upside = ((target - currentStock.price) / currentStock.price) * 100;
-      const sign = upside >= 0 ? "+" : "";
-      const cls = upside >= 0 ? "pos" : "neg";
-
-      document.getElementById("multLabel").textContent = `${mult.toFixed(1)}x`;
-      document.getElementById("targetDisplay").innerHTML = `$${target.toFixed(2)} <span class="${cls}" style="font-size:1.1rem;">(${sign}${upside.toFixed(1)}%)</span>`;
-      document.getElementById("formulaText").textContent = `Formula: Forward EPS ($${currentStock.impliedEps.toFixed(2)}) × Target Multiple (${mult.toFixed(1)}x)`;
-    }
-
-    multSlider.addEventListener("input", updateCalculator);
-
-    async function evaluateStock() {
-      const symbol = tickerInput.value.trim().toUpperCase();
-      const apiKey = apiKeyInput.value.trim();
-      if (!symbol || !apiKey) return;
-
-      errorMsg.style.display = "none";
-      statusMsg.style.display = "block";
-      resultsDiv.style.display = "none";
-
+    function getCachedTicker(symbol) {
       try {
-        const [ovRes, qtRes] = await Promise.all([
-          fetch(`https://www.alphavantage.co/query?function=OVERVIEW&symbol=${symbol}&apikey=${apiKey}`).then(r => r.json()),
-          fetch(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${symbol}&apikey=${apiKey}`).then(r => r.json())
-        ]);
-
-        if (ovRes.Note || ovRes.Information || qtRes.Note || qtRes.Information) {
-          throw new Error("Alpha Vantage rate limit reached (25 calls/day on free tier).");
+        const raw = localStorage.getItem(CACHE_PREFIX + symbol);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (Date.now() - parsed.savedAt > CACHE_TTL_MS) {
+          localStorage.removeItem(CACHE_PREFIX + symbol);
+          return null;
         }
-        if (!ovRes.Symbol) {
-          throw new Error(`Ticker '${symbol}' not found.`);
-        }
-
-        const quote = qtRes["Global Quote"] || {};
-        const price = parseFloat(quote["05. price"]) || 0;
-        const forwardPE = parseFloat(ovRes.ForwardPE) || 0;
-        const wsTarget = parseFloat(ovRes.AnalystTargetPrice) || 0;
-        const sector = ovRes.Sector || "Unknown";
-        const name = ovRes.Name || symbol;
-        const impliedEps = (price > 0 && forwardPE > 0) ? (price / forwardPE) : 0;
-        const [peerLow, peerHigh] = getSectorPeerRange(sector);
-
-        currentStock = { symbol, name, sector, price, forwardPE, impliedEps, wsTarget, peerLow, peerHigh };
-
-        document.getElementById("companyName").textContent = `${name} (${symbol})`;
-        document.getElementById("companySector").textContent = `Sector: ${sector}`;
-        document.getElementById("curPrice").textContent = price > 0 ? `$${price.toFixed(2)}` : "N/A";
-        document.getElementById("fwdPE").textContent = forwardPE > 0 ? `${forwardPE.toFixed(2)}x` : "N/A";
-        document.getElementById("fwdEps").textContent = impliedEps > 0 ? `$${impliedEps.toFixed(2)}` : "N/A";
-        document.getElementById("peerRange").textContent = `${peerLow}x – ${peerHigh}x`;
-        document.getElementById("wsTarget").textContent = wsTarget > 0 ? `$${wsTarget.toFixed(2)}` : "N/A";
-
-        const calcCard = document.getElementById("calcCard");
-        if (impliedEps > 0) {
-          calcCard.style.display = "block";
-          multSlider.value = ((peerLow + peerHigh) / 2).toFixed(1);
-          updateCalculator();
-        } else {
-          calcCard.style.display = "none";
-          errorMsg.textContent = "Forward EPS unavailable (company may have negative forward earnings estimates).";
-          errorMsg.style.display = "block";
-        }
-
-        resultsDiv.style.display = "block";
-      } catch (err) {
-        errorMsg.textContent = err.message || "Error fetching data.";
-        errorMsg.style.display = "block";
-      } finally {
-        statusMsg.style.display = "none";
+        return parsed;
+      } catch (e) {
+        return null;
       }
     }
 
-    evalBtn.addEventListener("click", evaluateStock);
-    tickerInput.addEventListener("keypress", (e) => { if (e.key === "Enter") evaluateStock(); });
+    function setCachedTicker(symbol, payload) {
+      const record = { ...payload, savedAt: Date.now() };
+      localStorage.setItem(CACHE_PREFIX + symbol, JSON.stringify(record));
+      renderRecentChips();
+    }
+
+    function renderRecentChips() {
+      const container = document.getElementById("recentChips");
+      const symbols = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(CACHE_PREFIX)) {
+          const sym = k.replace(CACHE_PREFIX, "");
+          if (getCachedTicker(sym)) symbols.push(sym);
+        }
+      }
+      if (symbols.length === 0) {
+        container.classList.add("hidden");
+        return;
+      }
+      symbols.sort();
+      container.innerHTML = `<span class="small">Cached:</span>` +
+        symbols.map(s => `<button class="chip" data-sym="${s}">${s}</button>`).join("") +
+        `<button class="clear-cache" id="clearCacheBtn">Clear</button>`;
+      container.classList.remove("hidden");
+
+      container.querySelectorAll(".chip").forEach(btn => {
+        btn.onclick = () => {
+          document.getElementById("tickerInput").value = btn.dataset.sym;
+          evaluate(false);
+        };
+      });
+      document.getElementById("clearCacheBtn").onclick = () => {
+        symbols.forEach(s => localStorage.removeItem(CACHE_PREFIX + s));
+        renderRecentChips();
+      };
+    }
+
+    function updateCalculator() {
+      if (activeEps <= 0 || activePrice <= 0) return;
+      const mult = parseFloat(document.getElementById("multSlider").value);
+      const target = activeEps * mult;
+      const diffPct = ((target - activePrice) / activePrice) * 100;
+      const sign = diffPct >= 0 ? "+" : "";
+      const cls = diffPct >= 0 ? "pos" : "neg";
+
+      document.getElementById("multLabel").textContent = `${mult.toFixed(1)}x`;
+      document.getElementById("targetPrice").innerHTML =
+        `$${target.toFixed(2)} <span class="${cls}" style="font-size:1.05rem;">(${sign}${diffPct.toFixed(1)}%)</span>`;
+      document.getElementById("formulaNote").textContent =
+        `Forward EPS ($${activeEps.toFixed(2)}) × ${mult.toFixed(1)}x multiple`;
+    }
+
+    document.getElementById("multSlider").oninput = updateCalculator;
+
+    function formatAge(savedAt) {
+      const mins = Math.max(1, Math.round((Date.now() - savedAt) / 60000));
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.round(mins / 60);
+      return `${hrs}h ago`;
+    }
+
+    function renderData(data, fromCache) {
+      activeSymbol = data.symbol;
+      activePrice = data.price;
+      activeEps = data.fwdEps;
+
+      document.getElementById("companyName").textContent = `${data.name} (${data.symbol})`;
+      document.getElementById("companySector").textContent = `Sector: ${data.sector}`;
+      document.getElementById("peerBadge").textContent = `Peers: ${data.peerLow}x–${data.peerHigh}x`;
+      document.getElementById("curPrice").textContent = `$${data.price.toFixed(2)}`;
+      document.getElementById("fwdPe").textContent = data.fwdPe > 0 ? `${data.fwdPe.toFixed(2)}x` : "N/A";
+      document.getElementById("fwdEps").textContent = data.fwdEps > 0 ? `$${data.fwdEps.toFixed(2)}` : "N/A";
+      document.getElementById("peerRange").textContent = `${data.peerLow}x – ${data.peerHigh}x`;
+      document.getElementById("wsTarget").textContent = data.wsTarget > 0 ? `$${data.wsTarget.toFixed(2)}` : "N/A";
+
+      document.getElementById("cacheStatus").textContent = fromCache
+        ? `Loaded from cache (${formatAge(data.savedAt)}) • 0 API calls used`
+        : `Live fetch saved to cache • 2 API calls used`;
+
+      document.getElementById("metricsCard").classList.remove("hidden");
+
+      if (data.fwdEps > 0) {
+        const midMult = (data.peerLow + data.peerHigh) / 2;
+        document.getElementById("multSlider").value = midMult;
+        updateCalculator();
+        document.getElementById("calcCard").classList.remove("hidden");
+      } else {
+        document.getElementById("errorText").textContent = "Forward EPS unavailable (negative or missing consensus estimates).";
+        document.getElementById("errorText").classList.remove("hidden");
+      }
+    }
+
+    async function evaluate(forceRefresh = false) {
+      const symbol = document.getElementById("tickerInput").value.trim().toUpperCase();
+      if (!symbol) return;
+
+      const key = (localStorage.getItem("av_api_key") || DEFAULT_KEY).trim();
+      const btn = document.getElementById("evalBtn");
+      const errEl = document.getElementById("errorText");
+
+      errEl.classList.add("hidden");
+
+      if (!forceRefresh) {
+        const cached = getCachedTicker(symbol);
+        if (cached) {
+          renderData(cached, true);
+          return;
+        }
+      }
+
+      document.getElementById("metricsCard").classList.add("hidden");
+      document.getElementById("calcCard").classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "...";
+
+      try {
+        const [ovRes, qtRes] = await Promise.all([
+          fetch(`https://www.alphavantage.co/query?function=OVERVIEW&symbol=${symbol}&apikey=${key}`),
+          fetch(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${symbol}&apikey=${key}`)
+        ]);
+        const ov = await ovRes.json();
+        const qt = (await qtRes.json())["Global Quote"] || {};
+
+        if (ov.Note || ov.Information || qt.Note || qt.Information) {
+          throw new Error("Alpha Vantage rate limit reached (25 requests/day).");
+        }
+        if (!ov.Symbol) {
+          throw new Error(`Ticker '${symbol}' not found.`);
+        }
+
+        const price = parseFloat(qt["05. price"]) || 0;
+        const fwdPe = parseFloat(ov.ForwardPE) || 0;
+        const wsTarget = parseFloat(ov.AnalystTargetPrice) || 0;
+        const fwdEps = (price > 0 && fwdPe > 0) ? (price / fwdPe) : 0;
+        const [peerLow, peerHigh] = getPeerRange(ov.Sector);
+
+        const payload = {
+          symbol: ov.Symbol,
+          name: ov.Name || symbol,
+          sector: ov.Sector || "Unknown",
+          price,
+          fwdPe,
+          fwdEps,
+          wsTarget,
+          peerLow,
+          peerHigh,
+          savedAt: Date.now()
+        };
+
+        setCachedTicker(ov.Symbol, payload);
+        renderData(payload, false);
+      } catch (e) {
+        errEl.textContent = e.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Evaluate";
+      }
+    }
+
+    document.getElementById("evalBtn").onclick = () => evaluate(false);
+    document.getElementById("forceRefreshBtn").onclick = () => evaluate(true);
+    document.getElementById("tickerInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") evaluate(false);
+    });
+
+    renderRecentChips();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
   </script>
 </body>
 </html>
