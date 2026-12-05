@@ -307,9 +307,9 @@
     </header>
 
     <details class="api-panel">
-      <summary>API Keys (Stored Locally in Browser)</summary>
+      <summary>API Keys &amp; Worker URL (Stored Locally in Browser)</summary>
       <p class="api-desc">
-        All four keys are pre-loaded. US stocks use Finnhub first so all 25 daily Alpha Vantage calls are reserved strictly for Canadian TSX/TSXV stocks (<strong>.TRT</strong> / <strong>.TRV</strong>, auto-translated from .TO / .V), backed up by TMX Money.
+        US stocks use Finnhub first so all 25 daily Alpha Vantage calls are reserved strictly for Canadian TSX/TSXV stocks (<strong>.TRT</strong> / <strong>.TRV</strong>, auto-translated from .TO / .V), backed up by your Cloudflare Yahoo Finance Worker.
       </p>
       <div class="api-grid">
         <div class="field">
@@ -328,9 +328,13 @@
           <label for="tdKey">4. Twelve Data API Key (800 req/day)</label>
           <input type="text" id="tdKey" value="596fa882df7a4387b30f745ba56ad264" />
         </div>
+        <div class="field">
+          <label for="cfWorkerUrl">5. Cloudflare Worker URL (Yahoo Finance Canadian Fallback)</label>
+          <input type="text" id="cfWorkerUrl" placeholder="https://your-worker.yourname.workers.dev" />
+        </div>
       </div>
       <div class="btn-row">
-        <button type="button" id="saveKeysBtn" style="flex:2;">Save Keys</button>
+        <button type="button" id="saveKeysBtn" style="flex:2;">Save Settings</button>
         <button type="button" class="secondary" id="restoreKeysBtn" style="flex:1;">Restore Defaults</button>
       </div>
     </details>
@@ -382,7 +386,7 @@
       <div class="metric-card">
         <div class="metric-label">Peer Historical Fwd P/E</div>
         <div class="metric-value" id="peerFwdPe">-</div>
-        <div class="metric-sub" id="peerMethodNote">Sector & peer blend</div>
+        <div class="metric-sub" id="peerMethodNote">Sector &amp; peer blend</div>
       </div>
       <div class="metric-card full-span">
         <div class="metric-label">Wall Street Consensus Target</div>
@@ -417,7 +421,8 @@
       av: "ETC5ILM82TVY22KU",
       fh: "dc9odehr01qrej0rsf30dc9odehr01qrej0rsf3g",
       fmp: "K8Mt6D5GMju7ewmwKBMC9Wj7LjmtORxi",
-      td: "596fa882df7a4387b30f745ba56ad264"
+      td: "596fa882df7a4387b30f745ba56ad264",
+      cfWorker: ""
     };
 
     const TSX_META = {
@@ -471,11 +476,13 @@
       const fh = localStorage.getItem("sv_fh_key");
       const fmp = localStorage.getItem("sv_fmp_key");
       const td = localStorage.getItem("sv_td_key");
+      const cf = localStorage.getItem("sv_cf_worker_url");
 
       el("avKey").value = (av && av.length >= 8) ? av : DEFAULT_KEYS.av;
       el("fhKey").value = (fh && fh.length >= 8) ? fh : DEFAULT_KEYS.fh;
       el("fmpKey").value = (fmp && fmp.length >= 8) ? fmp : DEFAULT_KEYS.fmp;
       el("tdKey").value = (td && td.length >= 8) ? td : DEFAULT_KEYS.td;
+      el("cfWorkerUrl").value = cf || DEFAULT_KEYS.cfWorker;
     }
 
     function getKeys() {
@@ -483,11 +490,13 @@
       const fh = el("fhKey").value.trim();
       const fmp = el("fmpKey").value.trim();
       const td = el("tdKey").value.trim();
+      const cfWorker = el("cfWorkerUrl").value.trim().replace(/\/+$/, "");
       return {
         av: av.length >= 8 ? av : DEFAULT_KEYS.av,
         fh: fh.length >= 8 ? fh : DEFAULT_KEYS.fh,
         fmp: fmp.length >= 8 ? fmp : DEFAULT_KEYS.fmp,
-        td: td.length >= 8 ? td : DEFAULT_KEYS.td
+        td: td.length >= 8 ? td : DEFAULT_KEYS.td,
+        cfWorker: cfWorker
       };
     }
 
@@ -515,11 +524,6 @@
       if (ticker.endsWith(".TRT")) return ticker.replace(/\.TRT$/, ".TO");
       if (ticker.endsWith(".TRV")) return ticker.replace(/\.TRV$/, ".V");
       return ticker;
-    }
-
-    function toTmxSymbol(ticker) {
-      const base = ticker.replace(/\.(TRT|TRV)$/, "").replace(/-/g, ".");
-      return ticker.endsWith(".TRV") ? base + ":TSXV" : base;
     }
 
     function getSectorBaseline(sectorStr, industryStr) {
@@ -584,31 +588,28 @@
       };
     }
 
-    async function fetchTmxMoneyCanadian(ticker) {
-      const tmxSym = toTmxSymbol(ticker);
-      const gqlQuery = "query { getQuoteBySymbol(symbol: \"" + tmxSym + "\", locale: \"en\") { symbol name price peRatio eps sector industry } }";
-      const tmxUrl = "https://app-money.tmx.com/graphql?query=" + encodeURIComponent(gqlQuery);
-      const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(tmxUrl);
+    async function fetchCloudflareYahooCanadian(ticker, workerUrl) {
+      if (!workerUrl) {
+        throw new Error("Set Cloudflare Worker URL in API panel");
+      }
+      const ySym = toYahooTicker(ticker);
+      const url = workerUrl + "?symbol=" + encodeURIComponent(ySym);
+      const res = await fetchJson(url, 8500);
 
-      const data = await fetchJson(proxyUrl, 8500);
-      const q = data && data.data && data.data.getQuoteBySymbol;
-      if (!q || !q.price || q.price <= 0) {
-        throw new Error("No TMX Money quote for " + tmxSym);
+      if (!res || res.error || !res.price || res.price <= 0) {
+        throw new Error((res && res.error) || ("No Yahoo quote for " + ySym));
       }
 
       const known = TSX_META[ticker] || {};
-      const pe = parseFloat(q.peRatio);
-      const eps = parseFloat(q.eps);
-
       return {
-        provider: "TMX Money",
-        currency: "CAD",
-        name: known.name || q.name || ticker,
-        sector: known.sector || q.sector || "",
-        industry: known.industry || q.industry || "",
-        price: parseFloat(q.price),
-        fwdPe: pe > 0 ? pe : null,
-        fwdEps: (q.price && pe > 0) ? parseFloat(q.price) / pe : (eps > 0 ? eps : null),
+        provider: "Yahoo (CF Worker)",
+        currency: res.currency || "CAD",
+        name: known.name || res.name || ticker,
+        sector: known.sector || "",
+        industry: known.industry || "",
+        price: parseFloat(res.price),
+        fwdPe: null,
+        fwdEps: null,
         consensus: null
       };
     }
@@ -879,7 +880,7 @@
       const ticker = normalizeTicker(rawInput);
       el("tickerInput").value = ticker;
 
-      const cacheKey = "sv_cache_v13_" + ticker;
+      const cacheKey = "sv_cache_v14_" + ticker;
       if (!forceLive) {
         try {
           const cached = sessionStorage.getItem(cacheKey);
@@ -897,22 +898,22 @@
       let errors = [];
 
       if (isCanadianTicker(ticker)) {
-        // Canadian stocks: Alpha Vantage primary (all 25 daily calls reserved for Canada), TMX Money fallback
+        // Canadian stocks: Alpha Vantage primary -> Cloudflare Yahoo Finance Worker fallback
         try {
           data = await fetchAlphaVantageCanadian(ticker, keys.av);
         } catch (e1) {
           errors.push("AV: " + e1.message);
           try {
-            data = await fetchTmxMoneyCanadian(ticker);
+            data = await fetchCloudflareYahooCanadian(ticker, keys.cfWorker);
           } catch (e2) {
-            errors.push("TMX: " + e2.message);
+            errors.push("CF-Yahoo: " + e2.message);
           }
         }
         if (data) {
           data = await enrichCanadianFundamentals(ticker, data, keys);
         }
       } else {
-        // US stocks: Finnhub primary (60 req/min) -> Twelve Data -> FMP (Alpha Vantage strictly excluded)
+        // US stocks: Finnhub primary -> Twelve Data -> FMP (Alpha Vantage strictly excluded)
         try {
           data = await fetchFinnhub(ticker, keys.fh);
         } catch (e1) {
@@ -963,7 +964,8 @@
         localStorage.setItem("sv_fh_key", keys.fh);
         localStorage.setItem("sv_fmp_key", keys.fmp);
         localStorage.setItem("sv_td_key", keys.td);
-        setStatus("All 4 API keys saved locally.", false);
+        localStorage.setItem("sv_cf_worker_url", keys.cfWorker);
+        setStatus("All settings saved locally.", false);
       });
 
       el("restoreKeysBtn").addEventListener("click", function() {
@@ -971,6 +973,7 @@
         localStorage.setItem("sv_fh_key", DEFAULT_KEYS.fh);
         localStorage.setItem("sv_fmp_key", DEFAULT_KEYS.fmp);
         localStorage.setItem("sv_td_key", DEFAULT_KEYS.td);
+        localStorage.setItem("sv_cf_worker_url", DEFAULT_KEYS.cfWorker);
         loadKeys();
         setStatus("Default API keys restored.", false);
       });

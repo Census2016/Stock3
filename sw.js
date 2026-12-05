@@ -1,4 +1,4 @@
-const CACHE_NAME = "stock-valuator-v13";
+const CACHE_NAME = "stock-valuator-v14";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
@@ -29,7 +29,8 @@ self.addEventListener("fetch", (event) => {
     url.includes("stooq.com") ||
     url.includes("corsproxy.io") ||
     url.includes("allorigins.win") ||
-    url.includes("yahoo.com")
+    url.includes("yahoo.com") ||
+    url.includes("workers.dev")
   ) {
     return;
   }
